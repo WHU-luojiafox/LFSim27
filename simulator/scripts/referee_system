@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+from simulator.referee_system import main
+main()

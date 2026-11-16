@@ -45,10 +45,10 @@ IgnGimbalImu::IgnGimbalImu(
   rclcpp::Node::SharedPtr node,
   std::shared_ptr<ignition::transport::Node> gz_node,
   const std::string & gz_gimbal_imu_topic)
-: node_(node), gz_node_(gz_node)
+: node_(node), gz_node_(gz_node), topic_(gz_gimbal_imu_topic)
 {
+  position_sensor_ = std::make_shared<DataSensor<interfaces::msg::JointState>>(node_);
   gz_node_->Subscribe(gz_gimbal_imu_topic, &IgnGimbalImu::gz_imu_cb, this);
-  position_sensor_ = std::make_shared<DataSensor<robot_interfaces::msg::Gimbal>>();
 }
 
 void IgnGimbalImu::gz_imu_cb(const ignition::msgs::IMU & msg)
@@ -70,9 +70,9 @@ void IgnGimbalImu::gz_imu_cb(const ignition::msgs::IMU & msg)
   continuous_yaw_angle_ = continuous_yaw_angle_ + dyaw;
   last_yaw_angle_ = yaw_angle;
   // update
-  cur_position_.yaw = continuous_yaw_angle_;
-  cur_position_.pitch = pitch_angle;
-  position_sensor_->update(cur_position_, node_->get_clock()->now());
+  cur_position_.yaw_angle = continuous_yaw_angle_;
+  cur_position_.pitch_angle = pitch_angle;
+  position_sensor_->update(cur_position_, rclcpp::Time(msg.header().stamp().sec(), msg.header().stamp().nsec(), RCL_ROS_TIME));
 }
 
 }  // namespace gz_base

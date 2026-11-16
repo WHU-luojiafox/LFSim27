@@ -32,7 +32,7 @@ IgnGimbalActuator::IgnGimbalActuator(
     gz_node_->Advertise<ignition::msgs::Double>(gz_yaw_topic));
 }
 
-void IgnGimbalActuator::set(const robot_interfaces::msg::Gimbal & data)
+void IgnGimbalActuator::set(const GimbalVelocity & data)
 {
   if (!enable_) {
     return;

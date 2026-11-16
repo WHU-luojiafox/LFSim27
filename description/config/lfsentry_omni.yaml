@@ -1,0 +1,53 @@
+# Placeholder SI geometry; replace with measured robot parameters.
+name: lfsentry_omni
+base_link: chassis_link
+body:
+  length: 0.3
+  width: 0.3
+  height: 0.12
+  ground_clearance: 0.04
+  mass: 12.0
+  color:
+  - 0.15
+  - 0.35
+  - 0.65
+  - 1.0
+wheel_defaults:
+  radius: 0.05
+  width: 0.025
+  mass: 0.25
+  max_angular_speed: 60.0
+wheels:
+- name: front_left
+  x: 0.12
+  y: 0.12
+  rolling_angle: 2.356194490192345
+- name: rear_left
+  x: -0.12
+  y: 0.12
+  rolling_angle: -2.356194490192345
+- name: rear_right
+  x: -0.12
+  y: -0.12
+  rolling_angle: -0.7853981633974483
+- name: front_right
+  x: 0.12
+  y: -0.12
+  rolling_angle: 0.7853981633974483
+articulation:
+  pivot_height: 0.16
+  roll_offset_y: -0.08
+  upper_height: 0.24
+  upper_width: 0.08
+  upper_mass: 1.0
+  roll_lower: -1.5707963267948966
+  roll_upper: 0.0
+  joint_speed: 1.0
+  joint_effort: 30.0
+  position_gain: 20.0
+sensors:
+  lidar_height: 0.1
+  samples: 360
+  vertical_samples: 16
+  range: 12.0
+  rate: 10.0

@@ -15,13 +15,14 @@
 #define GZ_BASE__GZ_GIMBAL_IMU_HPP_
 
 #include <memory>
+#include <atomic>
 #include <string>
 #include <mutex>
 
 #include "ignition/transport/Node.hh"
 #include "hardware_interface.hpp"
 #include "rclcpp/clock.hpp"
-#include "robot_interfaces/msg/gimbal.hpp"
+#include "interfaces/msg/joint_state.hpp"
 
 namespace gz_base
 {
@@ -33,10 +34,10 @@ public:
     rclcpp::Node::SharedPtr node,
     std::shared_ptr<ignition::transport::Node> gz_node,
     const std::string & gz_gimbal_imu_topic);
-  ~IgnGimbalImu() {}
+  ~IgnGimbalImu() {gz_node_->Unsubscribe(topic_);}
 
   void enable(bool enable) {enable_ = enable;}
-  Sensor<robot_interfaces::msg::Gimbal>::SharedPtr get_position_sensor() {return position_sensor_;}
+  Sensor<interfaces::msg::JointState>::SharedPtr get_position_sensor() {return position_sensor_;}
 
 private:
   void gz_imu_cb(const ignition::msgs::IMU & msg);
@@ -44,12 +45,13 @@ private:
 private:
   rclcpp::Node::SharedPtr node_;
   std::shared_ptr<ignition::transport::Node> gz_node_;
-  bool enable_{false};
+  std::string topic_;
+  std::atomic<bool> enable_{false};
   // sensor data
   double last_yaw_angle_{0};
   double continuous_yaw_angle_{0};
-  robot_interfaces::msg::Gimbal cur_position_;
-  std::shared_ptr<DataSensor<robot_interfaces::msg::Gimbal>> position_sensor_;
+  interfaces::msg::JointState cur_position_;
+  std::shared_ptr<DataSensor<interfaces::msg::JointState>> position_sensor_;
 };
 
 }  // namespace gz_base

@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+from simulator.mapping_session import main
+main()

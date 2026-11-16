@@ -25,10 +25,10 @@ IgnOdometry::IgnOdometry(
   rclcpp::Node::SharedPtr node,
   std::shared_ptr<ignition::transport::Node> gz_node,
   const std::string & gz_odom_topic)
-: node_(node), gz_node_(gz_node)
+: node_(node), gz_node_(gz_node), topic_(gz_odom_topic)
 {
+  odometry_sensor_ = std::make_shared<DataSensor<nav_msgs::msg::Odometry>>(node_);
   gz_node_->Subscribe(gz_odom_topic, &IgnOdometry::gz_odometry_cb, this);
-  odometry_sensor_ = std::make_shared<DataSensor<nav_msgs::msg::Odometry>>();
 }
 
 void IgnOdometry::gz_odometry_cb(const ignition::msgs::Odometry & msg)
@@ -37,6 +37,8 @@ void IgnOdometry::gz_odometry_cb(const ignition::msgs::Odometry & msg)
     return;
   }
   nav_msgs::msg::Odometry odom_msg;
+  odom_msg.header.stamp.sec = msg.header().stamp().sec();
+  odom_msg.header.stamp.nanosec = msg.header().stamp().nsec();
   auto & pose = msg.pose();
   odom_msg.pose.pose.position.x = pose.position().x();
   odom_msg.pose.pose.position.y = pose.position().y();
@@ -48,7 +50,7 @@ void IgnOdometry::gz_odometry_cb(const ignition::msgs::Odometry & msg)
   odom_msg.twist.twist.linear.x = msg.twist().linear().x();
   odom_msg.twist.twist.linear.y = msg.twist().linear().y();
   odom_msg.twist.twist.angular.z = msg.twist().angular().z();
-  odometry_sensor_->update(odom_msg, node_->get_clock()->now());
+  odometry_sensor_->update(odom_msg, rclcpp::Time(odom_msg.header.stamp, RCL_ROS_TIME));
 }
 
 }  // namespace gz_base

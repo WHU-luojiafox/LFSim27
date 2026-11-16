@@ -17,3 +17,9 @@ CATKIN_IGNORE
 *.swp
 log/
 test/
+
+# Keep simulation and kinematics regression checks.
+!simulator/test/
+!simulator/test/**
+!gazebo/gz_plugins/test/
+!gazebo/gz_plugins/test/**

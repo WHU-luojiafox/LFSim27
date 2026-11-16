@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf version="1.7">
+  <model name="rmuc_2027">
+    <static>true</static>
+    <pose>-0.148173 -0.063733 -0.019449 0 0 0</pose>
+    <link name="terrain">
+      <visual name="terrain_visual">
+        <geometry>
+          <mesh>
+            <uri>model://rmuc_2027/meshes/rmuc_2027.stl</uri>
+            <scale>1 1 1</scale>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.55 0.62 0.68 1</ambient>
+          <diffuse>0.65 0.72 0.78 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="terrain_collision">
+        <geometry>
+          <mesh>
+            <uri>model://rmuc_2027/meshes/rmuc_2027.stl</uri>
+            <scale>1 1 1</scale>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

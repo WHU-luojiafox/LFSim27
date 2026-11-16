@@ -6,6 +6,7 @@
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 #include <Eigen/LU>
+#include <Eigen/QR>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -45,6 +46,13 @@ public:
   {
     if (!body.allFinite()) throw std::invalid_argument("non-finite body command");
     return jacobian_ * body;
+  }
+
+  Eigen::Vector3d bodyVelocity(const Eigen::VectorXd &speeds) const
+  {
+    if (speeds.size() != jacobian_.rows() || !speeds.allFinite())
+      throw std::invalid_argument("invalid measured wheel velocities");
+    return jacobian_.colPivHouseholderQr().solve(speeds);
   }
 
   // Scale all axes together, preserving the requested direction and curvature.

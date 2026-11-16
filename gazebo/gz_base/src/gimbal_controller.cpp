@@ -1,149 +1,42 @@
 // Copyright 2021 RoboMaster-OSS
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
+// SPDX-License-Identifier: Apache-2.0
 #include "gz_base/gimbal_controller.hpp"
-
-#include <memory>
-#include <string>
 #include <algorithm>
-
-namespace gz_base
-{
-
-GimbalController::GimbalController(
-  rclcpp::Node::SharedPtr node,
-  Actuator<robot_interfaces::msg::Gimbal>::SharedPtr gimbal_vel_actuator,
-  Sensor<robot_interfaces::msg::Gimbal>::SharedPtr gimbal_pos_sensor,
-  const std::string & controller_name)
-: node_(node), gimbal_vel_actuator_(gimbal_vel_actuator), gimbal_pos_sensor_(gimbal_pos_sensor)
-{
-  // parameter
-  declare_pid_parameter(node_, controller_name + ".pitch_pid");
-  declare_pid_parameter(node_, controller_name + ".yaw_pid");
-  get_pid_parameter(node_, controller_name + ".pitch_pid", picth_pid_param_);
-  get_pid_parameter(node_, controller_name + ".yaw_pid", yaw_pid_param_);
-  set_pitch_pid(picth_pid_param_);
-  set_yaw_pid(yaw_pid_param_);
-  // sensor callback
-  gimbal_pos_sensor->add_callback(
-    [this](const robot_interfaces::msg::Gimbal & data, const rclcpp::Time & /*stamp*/) {
-      cur_yaw_ = data.yaw;
-      cur_pitch_ = data.pitch;
+#include <cmath>
+namespace gz_base {
+GimbalController::GimbalController(rclcpp::Node::SharedPtr node, Actuator<GimbalVelocity>::SharedPtr actuator,
+  Sensor<interfaces::msg::JointState>::SharedPtr imu, Sensor<interfaces::msg::JointState>::SharedPtr encoder)
+: node_(node), actuator_(actuator) {
+  timeout_=node_->declare_parameter("gimbal_controller.command_timeout", .5);
+  roll_limit_=node_->declare_parameter("gimbal_controller.max_roll_for_aim", .15);
+  if (!std::isfinite(timeout_) || timeout_<=0 || !std::isfinite(roll_limit_) || roll_limit_<0)
+    throw std::invalid_argument("Invalid gimbal controller limits");
+  for (auto entry : {std::make_pair("pitch_pid", &pitch_pid_), std::make_pair("yaw_pid", &yaw_pid_)}) {
+    PidParam p; const std::string key=std::string("gimbal_controller.")+entry.first;
+    declare_pid_parameter(node_,key); get_pid_parameter(node_,key,p);
+    entry.second->Init(p.p,p.i,p.d,p.imax,p.imin,p.cmdmax,p.cmdmin,p.offset);
+  }
+  imu->add_callback([this](const auto & value,const auto & stamp) {position_=value;sensor_stamp_=stamp;sensed_=true;});
+  encoder->add_callback([this](const auto & value,const auto & stamp) {joints_=value;encoder_stamp_=stamp;encoded_=true;});
+  sub_=node_->create_subscription<interfaces::msg::ShootCmd>("/autoaim_controller/shoot_cmd",10,
+    [this](interfaces::msg::ShootCmd::ConstSharedPtr msg) {
+      if (!std::isfinite(msg->yaw) || !std::isfinite(msg->pitch)) {reset();return;}
+      target_yaw_=msg->yaw;target_pitch_=std::clamp<double>(msg->pitch,-M_PI/2,M_PI/2);
+      command_stamp_=node_->now();commanded_=true;
     });
-  // ros pub and sub
-  using namespace std::placeholders;
-  auto rmoss_gimbal_cmd_topic = "robot_base/gimbal_cmd";
-  auto rmoss_gimbal_state_topic = "robot_base/gimbal_state";
-  auto gimbal_joint_cmd_topic = "cmd_gimbal_joint";
-  rmoss_gimbal_state_pub_ = node_->create_publisher<robot_interfaces::msg::Gimbal>(
-    rmoss_gimbal_state_topic, 10);
-  rmoss_gimbal_cmd_sub_ = node_->create_subscription<robot_interfaces::msg::GimbalCmd>(
-    rmoss_gimbal_cmd_topic, 10, std::bind(&GimbalController::gimbal_cb, this, _1));
-  ros_gimbal_cmd_sub_ = node_->create_subscription<sensor_msgs::msg::JointState>(
-    gimbal_joint_cmd_topic, 10, std::bind(&GimbalController::gimbal_joint_cb, this, _1));
-  // timer
-  int pid_rate = 100;
-  pid_period_ = std::chrono::milliseconds(1000 / pid_rate);
-  controller_timer_ = node_->create_wall_timer(
-    pid_period_,
-    std::bind(&GimbalController::update, this));
-  int publish_rate = 10;
-  gimbal_state_timer_ = node_->create_wall_timer(
-    std::chrono::milliseconds(1000 / publish_rate),
-    std::bind(&GimbalController::gimbal_state_timer_cb, this));
+  timer_=node_->create_wall_timer(std::chrono::milliseconds(10),[this]{update();});
 }
-
-void GimbalController::update()
-{
-  robot_interfaces::msg::Gimbal cmd;
-  // pid for pitch
-  double pitch_err = cur_pitch_ - target_pitch_;
-  cmd.pitch = picth_pid_.Update(pitch_err, pid_period_);
-  // pid for yaw
-  double yaw_err = cur_yaw_ - target_yaw_;
-  cmd.yaw = yaw_pid_.Update(yaw_err, pid_period_);
-  // set CMD
-  gimbal_vel_actuator_->set(cmd);
+void GimbalController::reset() {commanded_=false;pitch_pid_.Reset();yaw_pid_.Reset();actuator_->set({});}
+void GimbalController::update() {
+  const auto now=node_->now();const double dt=(now-last_).seconds();last_=now;
+  if (dt<=0 || !commanded_ || !sensed_ || !encoded_ || (now-command_stamp_).seconds()<0 ||
+      (now-command_stamp_).seconds()>timeout_ || (now-sensor_stamp_).seconds()<0 ||
+      (now-sensor_stamp_).seconds()>timeout_ || (now-encoder_stamp_).seconds()<0 ||
+      (now-encoder_stamp_).seconds()>timeout_ || std::abs(joints_.roll_angle)>roll_limit_) {reset();return;}
+  // Same IMU-angle -> PID -> joint-velocity control as the reference. Aim is inhibited while folded.
+  GimbalVelocity command;
+  command.pitch=pitch_pid_.Update(position_.pitch_angle-target_pitch_,std::chrono::duration<double>(dt));
+  command.yaw=yaw_pid_.Update(std::remainder(position_.yaw_angle-target_yaw_,2*M_PI),std::chrono::duration<double>(dt));
+  actuator_->set(command);
 }
-
-void GimbalController::gimbal_state_timer_cb()
-{
-  robot_interfaces::msg::Gimbal gimbal_pos;
-  gimbal_pos.pitch = cur_pitch_;
-  gimbal_pos.yaw = cur_yaw_;
-  rmoss_gimbal_state_pub_->publish(gimbal_pos);
 }
-
-void GimbalController::gimbal_joint_cb(const sensor_msgs::msg::JointState::SharedPtr msg)
-{
-  // Using ABSOLUTE_ANGLE
-  if (msg->name.size() != msg->position.size()) {
-    RCLCPP_ERROR(
-      node_->get_logger(), "JointState message name and position arrays are of different sizes");
-    return;
-  }
-  for (size_t i = 0; i < msg->name.size(); ++i) {
-    if (msg->name[i] == "gimbal_pitch_joint") {
-      target_pitch_ = msg->position[i];
-    } else if (msg->name[i] == "gimbal_yaw_joint") {
-      target_yaw_ = msg->position[i];
-    }
-  }
-  // limitation for pitch
-  target_pitch_ = std::clamp(target_pitch_, -1.0, 1.0);
-}
-
-void GimbalController::gimbal_cb(const robot_interfaces::msg::GimbalCmd::SharedPtr msg)
-{
-  // for pitch
-  if (msg->pitch_type == msg->ABSOLUTE_ANGLE) {
-    target_pitch_ = msg->position.pitch;
-  } else if (msg->pitch_type == msg->RELATIVE_ANGLE) {
-    target_pitch_ = cur_pitch_ + msg->position.pitch;
-  } else {
-    RCLCPP_WARN(node_->get_logger(), "pitch cmd type[%d] isn't supported!", msg->pitch_type);
-  }
-  // limitation for pitch
-  target_pitch_ = std::min(target_pitch_, 1.0);
-  target_pitch_ = std::max(target_pitch_, -1.0);
-  // for yaw
-  if (msg->yaw_type == msg->ABSOLUTE_ANGLE) {
-    target_yaw_ = msg->position.yaw;
-  } else if (msg->yaw_type == msg->RELATIVE_ANGLE) {
-    target_yaw_ = cur_yaw_ + msg->position.yaw;
-  } else {
-    RCLCPP_WARN(node_->get_logger(), "yaw cmd type[%d] isn't supported!", msg->yaw_type);
-  }
-}
-
-void GimbalController::set_yaw_pid(struct PidParam pid_param)
-{
-  yaw_pid_.Init(
-    pid_param.p, pid_param.i, pid_param.d, pid_param.imax,
-    pid_param.imin, pid_param.cmdmax, pid_param.cmdmin, pid_param.offset);
-}
-void GimbalController::set_pitch_pid(struct PidParam pid_param)
-{
-  picth_pid_.Init(
-    pid_param.p, pid_param.i, pid_param.d, pid_param.imax,
-    pid_param.imin, pid_param.cmdmax, pid_param.cmdmin, pid_param.offset);
-}
-
-void GimbalController::reset()
-{
-  target_pitch_ = 0;
-  target_yaw_ = 0;
-}
-
-}  // namespace gz_base

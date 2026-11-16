@@ -15,6 +15,7 @@
 #define GZ_BASE__GZ_ODOMETRY_HPP_
 
 #include <memory>
+#include <atomic>
 #include <string>
 #include <mutex>
 
@@ -33,7 +34,7 @@ public:
     rclcpp::Node::SharedPtr node,
     std::shared_ptr<ignition::transport::Node> gz_node,
     const std::string & gz_odom_topic);
-  ~IgnOdometry() {}
+  ~IgnOdometry() {gz_node_->Unsubscribe(topic_);}
 
   void enable(bool enable) {enable_ = enable;}
   Sensor<nav_msgs::msg::Odometry>::SharedPtr get_odometry_sensor() {return odometry_sensor_;}
@@ -44,7 +45,8 @@ private:
 private:
   rclcpp::Node::SharedPtr node_;
   std::shared_ptr<ignition::transport::Node> gz_node_;
-  bool enable_{false};
+  std::string topic_;
+  std::atomic<bool> enable_{false};
   std::shared_ptr<DataSensor<nav_msgs::msg::Odometry>> odometry_sensor_;
 };
 

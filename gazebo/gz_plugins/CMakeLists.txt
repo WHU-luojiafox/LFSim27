@@ -29,14 +29,12 @@ set(IGN_GAZEBO_VER 6)
 
 
 # for plugins MecanumDrive2
-add_library(MecanumDrive2 SHARED plugins/mecanum_drive2/MecanumDrive2.cc)
 
-target_link_libraries(MecanumDrive2
-  ignition-gazebo${IGN_GAZEBO_VER}::ignition-gazebo${IGN_GAZEBO_VER}
-)
+
+
 
 # for plugins ProjectileShooter
-add_library(OmniDrive SHARED plugins/mecanum_drive2/OmniDrive.cc)
+add_library(OmniDrive SHARED plugins/omni_drive/OmniDrive.cc)
 target_compile_features(OmniDrive PRIVATE cxx_std_17)
 target_link_libraries(OmniDrive Eigen3::Eigen
   ignition-gazebo${IGN_GAZEBO_VER}::ignition-gazebo${IGN_GAZEBO_VER})
@@ -56,7 +54,7 @@ target_link_libraries(LightBarController
 
 
 # Install plugins
-install(TARGETS MecanumDrive2 OmniDrive ProjectileShooter LightBarController
+install(TARGETS OmniDrive ProjectileShooter LightBarController
     DESTINATION plugins
 )
 
@@ -67,6 +65,9 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_omni_kinematics test/test_omni_kinematics.cpp)
   target_link_libraries(test_omni_kinematics Eigen3::Eigen)
+  ament_add_gtest(test_slope_assist test/test_slope_assist.cpp)
+  target_compile_features(test_slope_assist PRIVATE cxx_std_17)
+  target_link_libraries(test_slope_assist Eigen3::Eigen)
   # no lint test
   # find_package(ament_lint_auto REQUIRED)
   # ament_lint_auto_find_test_dependencies()

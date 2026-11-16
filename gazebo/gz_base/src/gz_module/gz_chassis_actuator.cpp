@@ -15,6 +15,7 @@
 
 #include <memory>
 #include <string>
+#include <ignition/msgs/boolean.pb.h>
 
 namespace gz_base
 {
@@ -28,10 +29,19 @@ IgnChassisActuator::IgnChassisActuator(
 {
   gz_chassis_cmd_pub_ = std::make_unique<ignition::transport::Node::Publisher>(
     gz_node_->Advertise<ignition::msgs::Twist>(gz_chassis_cmd_topic));
+  enable_pub_ = std::make_unique<ignition::transport::Node::Publisher>(
+    gz_node_->Advertise<ignition::msgs::Boolean>(gz_chassis_cmd_topic+"/enabled"));
+}
+
+void IgnChassisActuator::enable(bool enabled) {
+  enable_ = enabled;
+  ignition::msgs::Boolean message; message.set_data(enabled); enable_pub_->Publish(message);
 }
 
 void IgnChassisActuator::set(const geometry_msgs::msg::Twist & data)
 {
+  // Repeat both states so a late-spawned plugin also receives disabled power.
+  ignition::msgs::Boolean enabled; enabled.set_data(enable_); enable_pub_->Publish(enabled);
   if (!enable_) {
     return;
   }

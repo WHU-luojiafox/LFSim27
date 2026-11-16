@@ -14,6 +14,8 @@
 #include "gz_base/gz_shoot_actuator.hpp"
 
 #include <memory>
+#include <algorithm>
+#include <cmath>
 #include <string>
 
 namespace gz_base
@@ -35,19 +37,12 @@ IgnShootActuator::IgnShootActuator(
     gz_node_->Advertise<ignition::msgs::Double>(gz_set_vel_topic));
 }
 
-void IgnShootActuator::set(const robot_interfaces::msg::ShootCmd & data)
+void IgnShootActuator::set(const ShootRequest & data)
 {
-  if (remain_num_ <= 0) {
-    enable_ = false;
-  }
-  else{
-    enable_ = true;
-  }
-  if (!enable_) {
-    return;
-  }
+  if (!enable_ || remain_num_ <= 0 || data.projectile_num <= 0 ||
+      !std::isfinite(data.projectile_velocity) || data.projectile_velocity <= 0) return;
   // set velocity
-  if (std::fabs(data.projectile_velocity - projectile_vel_) < 0.001) {
+  if (std::fabs(data.projectile_velocity - projectile_vel_) > 0.001) {
     projectile_vel_ = data.projectile_velocity;
     ignition::msgs::Double gz_msg;
     gz_msg.set_data(projectile_vel_);
@@ -61,6 +56,7 @@ void IgnShootActuator::set(const robot_interfaces::msg::ShootCmd & data)
     gz_msg.set_data(data.projectile_num);
   }
   gz_shoot_cmd_pub_->Publish(gz_msg);
+  remain_num_ -= gz_msg.data();
 }
 
 }  // namespace gz_base

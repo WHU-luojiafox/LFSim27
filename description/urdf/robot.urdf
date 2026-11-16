@@ -1,0 +1,249 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="robot">
+  <link name="base_link">
+    <inertial>
+      <mass value="8.07609746" />
+      <origin xyz="-0.00901511 0.00302761 -0.03365225" rpy="0 0 0" />
+      <inertia ixx="0.24226144" ixy="-0.00409745" ixz="0.00277867" iyy="0.24771719" iyz="0.00171382" izz="0.4636868" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/base_link.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/base_link.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_1">
+    <inertial>
+      <mass value="1.47073924" />
+      <origin xyz="0.00003765 -0.00012738 -0.01309836" rpy="0 0 0" />
+      <inertia ixx="0.00166375" ixy="-1.7e-7" ixz="3.6e-7" iyy="0.00166472" iyz="-0.0000039" izz="0.0026668" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_1.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_1.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_2">
+    <inertial>
+      <mass value="1.47677583" />
+      <origin xyz="0.00009614 0.00001329 -0.00114224" rpy="0 0 0" />
+      <inertia ixx="0.00166985" ixy="3.4e-7" ixz="0.00000295" iyy="0.00166709" iyz="3.9e-7" izz="0.00267248" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_2.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_2.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_3">
+    <inertial>
+      <mass value="1.47584651" />
+      <origin xyz="-0.00002044 -0.00009679 -0.01915053" rpy="0 0 0" />
+      <inertia ixx="0.00166674" ixy="-2.9e-7" ixz="0.00000109" iyy="0.00166697" iyz="-0.00000297" izz="0.00266983" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_3.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_3.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_4">
+    <inertial>
+      <mass value="1.47596864" />
+      <origin xyz="0.00009619 -0.00001698 -0.01315187" rpy="0 0 0" />
+      <inertia ixx="0.00166712" ixy="3.3e-7" ixz="0.00000295" iyy="0.00166679" iyz="0.00000118" izz="0.00266997" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_4.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_4.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_10">
+    <inertial>
+      <mass value="3.88276285" />
+      <origin xyz="-0.08105319 -0.02921813 0.04337743" rpy="0 0 0" />
+      <inertia ixx="0.05337176" ixy="0.00198785" ixz="0.01151222" iyy="0.06075524" iyz="0.0016356" izz="0.10425331" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_10.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_10.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_14">
+    <inertial>
+      <mass value="0.96200992" />
+      <origin xyz="-0.00689208 0.02982677 -0.01759317" rpy="0 0 0" />
+      <inertia ixx="0.00162109" ixy="0.00029724" ixz="-0.00008523" iyy="0.00104123" iyz="0.00035247" izz="0.00204854" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_14.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_14.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_15">
+    <inertial>
+      <mass value="0.67796176" />
+      <origin xyz="-0.01009658 0.09927753 0.02566131" rpy="0 0 0" />
+      <inertia ixx="0.00449968" ixy="0.00016495" ixz="-0.0001029" iyy="0.00190177" iyz="0.00002412" izz="0.00296975" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_15.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_15.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_16">
+    <inertial>
+      <mass value="3.75338713" />
+      <origin xyz="0.06005654 -0.0074995 0.06309723" rpy="0 0 0" />
+      <inertia ixx="0.01406343" ixy="-0.00360082" ixz="0.00680162" iyy="0.02492339" iyz="0.00254072" izz="0.02490848" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_16.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_16.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Link_17">
+    <inertial>
+      <mass value="0.74845066" />
+      <origin xyz="-0.00010356 0.00281148 -0.01168848" rpy="0 0 0" />
+      <inertia ixx="0.00053029" ixy="-0.000003" ixz="-0.00000477" iyy="0.00036887" iyz="0.00002532" izz="0.00051174" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_17.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://description/meshes/robot/Link_17.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="omni_wheel1" type="continuous">
+    <parent link="base_link" />
+    <child link="Link_1" />
+    <origin xyz="-0.22403426 -0.224034 -0.06930083" rpy="1.57079892 0.0000026 -0.78539816" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="omni_wheel2" type="continuous">
+    <parent link="base_link" />
+    <child link="Link_2" />
+    <origin xyz="-0.21554898 0.21554924 -0.06929921" rpy="-1.57046903 1.56286267 0.78572545" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="omni_wheel3" type="continuous">
+    <parent link="base_link" />
+    <child link="Link_3" />
+    <origin xyz="0.2282769 0.22827716 -0.06929916" rpy="1.57079373 -0.0000026 2.35619449" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="omni_wheel4" type="continuous">
+    <parent link="base_link" />
+    <child link="Link_4" />
+    <origin xyz="0.22403426 -0.224034 -0.06930083" rpy="-1.57112384 1.56286267 -2.35652199" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="gimbal_big_yaw" type="continuous">
+    <parent link="base_link" />
+    <child link="Link_10" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="gimbal_small_yaw" type="continuous">
+    <parent link="Link_10" />
+    <child link="Link_14" />
+    <origin xyz="0.08399989 -0.02400009 0.01969996" rpy="-3.14158898 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="gimbal_pitch_link" type="revolute">
+    <parent link="Link_14" />
+    <child link="Link_15" />
+    <origin xyz="0.06410535 -0.00348487 -0.02399993" rpy="-1.57079633 0 1.51648824" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="2.1" effort="10" velocity="1" />
+  </joint>
+  <joint name="gimbal_link" type="revolute">
+    <parent link="Link_15" />
+    <child link="Link_16" />
+    <origin xyz="-0.0031277 0.20497615 -0.0003" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.414" upper="0.6" effort="10" velocity="1" />
+  </joint>
+  <joint name="lidar_link" type="fixed">
+    <parent link="Link_10" />
+    <child link="Link_17" />
+    <origin xyz="0.05575972 -0.16711026 0.07746245" rpy="0 0.26180306 -1.57079633" />
+    <axis xyz="0 0 1" />
+  </joint>
+</robot>

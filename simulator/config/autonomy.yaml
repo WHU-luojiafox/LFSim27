@@ -1,0 +1,109 @@
+# Simulation integration entrypoint; physical geometry/limits stay in model_config.
+model_config: package://description/config/desktop_robot.yaml
+scene_config: package://simulator/config/rmuc_2027.yaml
+localization: lio
+lio:
+  imu_saturation_mult: 3.0 # Standard-deviation scale on impacted axes; no raw-value clipping.
+  prefer_recent_registration: true # Validate current scans, not only the accumulated submap.
+  registration_window_frames: 1 # Keep each source rigid during turns; avoid mixing LIO pose errors across scans.
+  registration_period: 0.3
+  registration_failure_timeout: 1.0 # Stop after sustained bad scans; short turns retain the last valid fix.
+  registration_min_overlap: 0.35 # Recent scans see partial prior coverage; pair with all gates below.
+  registration_max_error: 0.10 # Includes observed ramp residuals ~0.03; still below the old 0.30 gate.
+  registration_min_inliers: 300
+  registration_max_translation_step: 0.10
+  registration_max_rotation_step: 0.05
+  registration_prior_translation_std: 0.05 # Slow map->odom drift; discourage jumps to similar planes.
+  registration_prior_rotation_std: 0.03
+prior_cloud: package://simulator/resource/maps/RMUC2027_V1.0.0.pcd
+# User annotation, aligned with the physical scene and the prior cloud.
+semantic_map: package://simulator/resource/maps/RMUC2027_V1.0.0.msgpack
+mapping:
+  enabled: false
+  output_root: ~/mapping
+  publish_period: 1.0
+  autosave_period: 30.0
+  downsample_every_n_keyframes: 20
+  rviz: true
+  record: true
+  export_frame: map
+  shutdown_timeout: 45.0
+  finish_drain_seconds: 4.0 # stop and drain the 3 s LIO smoothing window before finishing
+  record_topics:
+    - /clock
+    - /tf
+    - /tf_static
+    - /robot_description
+    - /sim/points
+    - /sim/slam_points
+    - /sim/imu
+    - /joint_states
+    - /localization/odometry
+    - /small_glim/odometry
+    - /small_glim/registered_cloud
+    - /small_glim/ivox_cloud
+    - /small_glim/global_map
+    - /small_glim/mapping_status
+    - /mapping/body_path
+    - /mapping/status
+    - /odom_localizer/status
+    - /sim/model_status
+    - /sim/integration_status
+    - /sim/control_status
+    - /sim/drive_status
+    - /sim/manual_cmd_vel
+    - /serial_bridge/joint_state
+    - /serial_bridge/chassis_status
+perception:
+  width: 600
+  height: 360
+  resolution: 0.05
+  max_cloud_age: 1.0
+  roi_z_min: -0.15
+  obstacle_point_density_per_m2: 5.0
+  obstacle_cluster_area_m2: 0.005
+navigation:
+  clearance: 0.005
+  # Enable terrain traversal only after its physical limits are confirmed.
+  enable_slopes: false
+  slope_prepare_distance: 0.05 # stop-and-align site; full body/grid/clearance padding remains
+  hole:
+    enabled: true
+    height: 0.25 # default clear height of semantic HOLE regions, metres
+    max_speed: 0.20
+    lateral_speed: 0.05
+    heading_tolerance: 0.025 # Body yaw relative to the measured passage axis, rad.
+    retreat_speed: 0.15
+    prepare_distance: 1.0
+    entry_margin: 0.10
+    exit_margin: 0.15
+    # Measured passages in map frame; length/width/height in metres, yaw in radians.
+    # 逐洞实测参数填写：按洞名添加 x/y/yaw/length/width/height。
+    # 在 tunnels 下与 west_low_passage 同级添加其他洞口，保留已有条目。
+    # West field STL inner walls: x=8.914476 / 9.714478, y=2.584742..2.943883.
+    # Keep the real 0.80 m gap here. The 0.05 m semantic grid conservatively
+    # represents it as 0.75 m; do not inflate the physical gap to the old HOLE label.
+    tunnels:
+      west_low_passage:
+        x: 9.314477
+        y: 2.764312
+        yaw: -1.5707963267948966
+        length: 0.360
+        width: 0.800
+        height: 0.250
+    demo:
+      spawn: [9.288787, 4.773141, 0.36, -1.527676]
+      goal: [9.43, 1.50]
+      hole_point: [9.375, 2.775] # selects an existing semantic HOLE, not a detector
+      settle_seconds: 3.0
+      timeout: 180.0 # simulation seconds after the navigation goal is sent
+  acceleration: 0.5
+  angular_acceleration: 1.0
+  goal_tolerance: 0.15
+  goal_deadzone: 0.08 # smaller than arrival tolerance so fixed goals can settle inside it
+health:
+  pose_timeout: 0.5
+  perception_timeout: 1.0
+  feedback_timeout: 0.3
+  global_fix_timeout: 5.0
+  source_timeout: 1.0

@@ -16,6 +16,8 @@
 #define GZ_BASE__HARDWARE_INTERFACE_HPP_
 
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <vector>
 
 #include "rclcpp/rclcpp.hpp"
@@ -28,6 +30,7 @@ class Actuator
 {
 public:
   using SharedPtr = std::shared_ptr<Actuator<DataT>>;
+  virtual ~Actuator() = default;
   virtual void set(const DataT & data) = 0;
 };
 
@@ -39,6 +42,7 @@ class Sensor
 {
 public:
   using SharedPtr = std::shared_ptr<Sensor<DataT>>;
+  virtual ~Sensor() = default;
   virtual void add_callback(SensorCallback<DataT> callback) = 0;
 };
 
@@ -46,20 +50,26 @@ template<class DataT>
 class DataSensor : public Sensor<DataT>
 {
 public:
-  DataSensor() {}
-  void add_callback(SensorCallback<DataT> callback) override
+  explicit DataSensor(rclcpp::Node::SharedPtr node)
   {
-    callbacks_.push_back(callback);
+    timer_ = node->create_wall_timer(std::chrono::milliseconds(2), [this]() {
+      std::optional<std::pair<DataT, rclcpp::Time>> sample;
+      {std::lock_guard<std::mutex> lock(mutex_); sample.swap(pending_);}
+      if (sample) for (auto & cb : callbacks_) cb(sample->first, sample->second);
+    });
   }
+  void add_callback(SensorCallback<DataT> callback) override {callbacks_.push_back(callback);}
   void update(const DataT & data, const rclcpp::Time & stamp)
   {
-    if (callbacks_.size() > 0) {
-      for (auto & cb : callbacks_) {
-        cb(data, stamp);
-      }
-    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    pending_ = std::make_pair(data, stamp);
   }
+private:
+  std::mutex mutex_;
+  std::optional<std::pair<DataT, rclcpp::Time>> pending_;
   std::vector<SensorCallback<DataT>> callbacks_;
+  rclcpp::TimerBase::SharedPtr timer_;
+
 };
 
 }  // namespace gz_base
