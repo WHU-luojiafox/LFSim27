@@ -1,5 +1,6 @@
 """Prepare instantaneous Gazebo scans for small_glim without changing raw data."""
 import time
+import json
 from collections import deque
 
 import numpy as np
@@ -8,6 +9,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import PointCloud2, PointField
 from tf2_ros import Buffer, TransformListener
+from std_msgs.msg import String
 from simulator.pose_math import matrix
 
 
@@ -41,7 +43,7 @@ def inside_collision(points, shape, padding):
     return inside
 
 
-def prepare_scan(source, body_lidar=None, self_bounds=None, self_masks=None, padding=.005):
+def prepare_scan(source, body_lidar=None, self_bounds=None, self_masks=None, padding=.005, statistics=None):
     """Remove nonfinite returns and row padding, preserve fields, add zero times."""
     fields = {field.name: field for field in source.fields}
     formats = {PointField.FLOAT32: 'f4', PointField.FLOAT64: 'f8'}
@@ -61,6 +63,7 @@ def prepare_scan(source, body_lidar=None, self_bounds=None, self_masks=None, pad
     xyz = np.ndarray((source.height, source.width), dtype=dtype, buffer=source.data,
                      strides=(source.row_step, source.point_step))
     valid = np.isfinite(xyz['x']) & np.isfinite(xyz['y']) & np.isfinite(xyz['z'])
+    finite_points = int(np.count_nonzero(valid))
     if self_masks is not None:
         coordinates = np.stack([xyz[k] for k in ('x', 'y', 'z')], axis=-1)
         coordinates = np.where(np.isfinite(coordinates), coordinates, 0.)
@@ -77,6 +80,9 @@ def prepare_scan(source, body_lidar=None, self_bounds=None, self_masks=None, pad
     records = np.ndarray((source.height, source.width), dtype=f'V{source.point_step}',
                          buffer=source.data, strides=(source.row_step, source.point_step))
     kept = records[valid]
+    if statistics is not None:
+        statistics.update(input_points=source.height*source.width, finite_points=finite_points,
+                          removed_self_points=finite_points-len(kept), output_points=len(kept))
     output = PointCloud2()
     output.header = source.header
     output.height, output.width = 1, len(kept)
@@ -100,6 +106,7 @@ class LidarForSlam(Node):
         source = self.declare_parameter('input_topic', '/sim/points').value
         target = self.declare_parameter('output_topic', '/sim/slam_points').value
         self.publisher = self.create_publisher(PointCloud2, target, 5)
+        self.statistics_pub = self.create_publisher(String, '/sim/lidar_preprocess_status', 10)
         self.subscription = self.create_subscription(PointCloud2, source, self.process,
                                                        qos_profile_sensor_data)
         self.filter_self = self.declare_parameter('self_filter',False).value
@@ -148,7 +155,15 @@ class LidarForSlam(Node):
 
     def publish_scan(self,message,transform=None,masks=None):
         try:
-            output = prepare_scan(message,transform,self.bounds,masks,self.padding)
+            started = time.monotonic()
+            statistics = {}
+            output = prepare_scan(message,transform,self.bounds,masks,self.padding,statistics)
+            stamp = rclpy.time.Time.from_msg(message.header.stamp)
+            statistics.update(stamp_s=stamp.nanoseconds/1e9, frame=message.header.frame_id,
+                              input_age_s=(self.get_clock().now()-stamp).nanoseconds/1e9,
+                              processing_wall_s=time.monotonic()-started,
+                              self_filter=bool(self.filter_self), pending_scans=len(self.pending))
+            self.statistics_pub.publish(String(data=json.dumps(statistics)))
             if output.width:
                 self.publisher.publish(output)
         except (ValueError, TypeError) as error:

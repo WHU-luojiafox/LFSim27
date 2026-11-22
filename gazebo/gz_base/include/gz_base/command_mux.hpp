@@ -15,10 +15,10 @@ public:
 private:
   bool fresh(const geometry_msgs::msg::TwistStamped & message) const;
   bool navigation_ready() const;
-  void select(const std::string & mode);
+  void select(const std::string & mode, const std::string & reason="manual_request");
   void update();
   rclcpp::Node::SharedPtr node_;
-  std::string mode_{"manual"}, frame_;
+  std::string mode_{"manual"}, mode_reason_{"startup_manual"}, frame_;
   bool ready_{false}, have_ready_{false}, have_manual_{false}, have_navigation_{false};
   double timeout_, readiness_timeout_, max_linear_, max_angular_;
   rclcpp::Time ready_stamp_{0,0,RCL_ROS_TIME}, last_time_{0,0,RCL_ROS_TIME};

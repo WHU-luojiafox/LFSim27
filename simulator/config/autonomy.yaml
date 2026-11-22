@@ -5,6 +5,15 @@ localization: lio
 lio:
   imu_saturation_mult: 3.0 # Standard-deviation scale on impacted axes; no raw-value clipping.
   prefer_recent_registration: true # Validate current scans, not only the accumulated submap.
+  registration_source_voxel: 0.10 # Keep stable coarse registration where support is sufficient.
+  registration_map_voxel: 0.10
+  registration_fallback_voxels: [0.075, 0.05] # Bounded same-scan support recovery; retain all quality gates.
+  registration_information_length: 1.0 # [length*rotation, translation], both expressed in metres.
+  registration_min_local_information: 100.0 # Body-at-scan-time reference; calibrated by stored scan replay.
+  registration_min_information_per_inlier: 0.10 # Independent support quality, not only a sum of more points.
+  registration_min_horizontal_std: 0.10 # Minimum planar spatial spread of matched returns, metres.
+  registration_max_information_condition: 100000000.0
+  registration_recovery_successes: 3 # Distinct accepted scans before arming/re-arming health.
   registration_window_frames: 1 # Keep each source rigid during turns; avoid mixing LIO pose errors across scans.
   registration_period: 0.3
   registration_failure_timeout: 1.0 # Stop after sustained bad scans; short turns retain the last valid fix.
@@ -47,6 +56,12 @@ mapping:
     - /mapping/body_path
     - /mapping/status
     - /odom_localizer/status
+    - /navigation/execution_status
+    - /sim/lidar_preprocess_status
+    - /sim/odom
+    - /sim/selected_cmd_vel
+    - /nav_executor_omni/cmd_vel
+    - /nav_executor_omni/debug/diag
     - /sim/model_status
     - /sim/integration_status
     - /sim/control_status
@@ -55,6 +70,7 @@ mapping:
     - /serial_bridge/joint_state
     - /serial_bridge/chassis_status
 perception:
+  shape_filter: true # Project observations within the fresh, measured body envelope; retain tunnel clearance checks.
   width: 600
   height: 360
   resolution: 0.05
@@ -65,7 +81,7 @@ perception:
 navigation:
   clearance: 0.005
   # Enable terrain traversal only after its physical limits are confirmed.
-  enable_slopes: false
+  enable_slopes: true
   slope_prepare_distance: 0.05 # stop-and-align site; full body/grid/clearance padding remains
   hole:
     enabled: true
@@ -77,6 +93,11 @@ navigation:
     prepare_distance: 1.0
     entry_margin: 0.10
     exit_margin: 0.15
+    # Stations in the fixed tunnel frame, shared by the two inner passages.
+    ramp_passage:
+      entry: -2.026
+      exit: 1.173
+      lateral_tolerance: 0.004 # Stay within the certified folded sweep on approach and ramp.
     # Measured passages in map frame; length/width/height in metres, yaw in radians.
     # 逐洞实测参数填写：按洞名添加 x/y/yaw/length/width/height。
     # 在 tunnels 下与 west_low_passage 同级添加其他洞口，保留已有条目。
@@ -91,6 +112,46 @@ navigation:
         length: 0.360
         width: 0.800
         height: 0.250
+      # 东侧洞口：按场地 STL 的两侧内壁和门柱长度测量。
+      east_low_passage:
+        x: 18.687371
+        y: 13.238928
+        yaw: 1.5707963267948966
+        length: 0.360
+        width: 0.800
+        height: 0.250
+      # 中部四洞的侧壁随地面倾斜；使用固定二维截面的保守净宽、净高。
+      # 不是语义标注的包围盒尺寸，测量依据见 docs/MEASURED_PASSAGES.md。
+      south_outer_low_passage:
+        x: 13.977199
+        y: 1.068871
+        yaw: 0.0
+        length: 0.350
+        width: 0.793
+        height: 0.249
+      south_inner_low_passage:
+        x: 14.927198
+        y: 2.043809
+        yaw: 0.0
+        length: 0.350
+        width: 0.793
+        height: 0.249
+        ramp_control_offset: -0.018809 # Metres toward the fixed axis's left normal.
+      north_inner_low_passage:
+        x: 13.074649
+        y: 13.959443
+        yaw: 3.141592653589793
+        length: 0.350
+        width: 0.793
+        height: 0.249
+        ramp_control_offset: -0.015557
+      north_outer_low_passage:
+        x: 14.024649
+        y: 14.934367
+        yaw: 3.141592653589793
+        length: 0.350
+        width: 0.793
+        height: 0.249
     demo:
       spawn: [9.288787, 4.773141, 0.36, -1.527676]
       goal: [9.43, 1.50]

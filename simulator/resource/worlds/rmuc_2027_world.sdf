@@ -32,6 +32,8 @@
           </geometry>
         </collision>
         <visual name="visual">
+          <!-- Bit 1 marks the simulation support plane, excluded by the GPU lidar. -->
+          <visibility_flags>2</visibility_flags>
           <geometry>
             <plane>
               <normal>0 0 1</normal>

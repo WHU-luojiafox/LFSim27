@@ -3,7 +3,7 @@ import json
 import rclpy
 from rclpy.node import Node
 from nav_msgs.msg import Odometry
-from interfaces.msg import CostMaps
+from interfaces.msg import CostMaps, NavigationExecutionStatus
 from std_msgs.msg import String, Bool
 from tf2_ros import Buffer, TransformListener
 
@@ -22,13 +22,15 @@ class IntegrationSupervisor(Node):
         self.subscriptions_ = []
         for key, topic in [('localization','/localization/status'), ('registration','/odom_localizer/status'),
                            ('perception','/map_server/status'), ('robot','/sim/model_status'),
-                           ('drive','/sim/drive_status')]:
+                           ('drive','/sim/drive_status'), ('control','/sim/control_status')]:
             self.subscriptions_.append(self.create_subscription(String,topic,
                 lambda m,k=key:self.receive(k,m),10))
         self.pose_sub = self.create_subscription(Odometry,'/sim/odom' if self.mode=='truth' else '/localization/odometry',self.receive_pose,10)
         self.cost_sub = self.create_subscription(CostMaps,'/map_server/local_cost_maps',self.receive_cost,10)
         self.ready_pub = self.create_publisher(Bool,'/sim/navigation_ready',10)
         self.status_pub = self.create_publisher(String,'/sim/integration_status',10)
+        self.execution_pub = self.create_publisher(NavigationExecutionStatus,
+            '/navigation/execution_status',10)
         self.timer = self.create_timer(.1,self.update)
 
     def receive(self,key,message):
@@ -81,6 +83,19 @@ class IntegrationSupervisor(Node):
                 reasons.append('drive_'+drive.get('reason', 'unavailable'))
         ready = not reasons
         self.ready_pub.publish(Bool(data=ready))
+        control = self.state.get('control', {})
+        control_fresh = self.fresh(self.received.get('control'), .5)
+        automatic = control_fresh and control.get('mode') == 'auto'
+        permitted = ready and automatic and control.get('navigation_ready', False)
+        execution = NavigationExecutionStatus()
+        execution.header.stamp = self.get_clock().now().to_msg()
+        execution.header.frame_id = 'chassis_link'
+        execution.automatic = bool(automatic)
+        execution.permitted = bool(permitted)
+        execution.reason = (','.join(reasons) if reasons else 'control_status_stale' if not control_fresh
+                            else control.get('mode_reason', 'manual') if not automatic
+                            else 'permitted' if permitted else 'control_not_ready')
+        self.execution_pub.publish(execution)
         self.status_pub.publish(String(data=json.dumps({'navigation_ready':ready,'reasons':reasons,
             'localization_mode':self.mode,'pose_ready':pose and tf and continuous,'global_registration_ready':global_fix,
             'perception_ready':perception,'semantic_map_ready':semantic,'robot_feedback_ready':feedback})))

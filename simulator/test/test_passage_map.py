@@ -1,4 +1,4 @@
-"""Keep the measured west opening and semantic side-wall data consistent."""
+"""Keep measured openings and semantic side-wall data consistent."""
 from pathlib import Path
 import math
 import unittest
@@ -49,6 +49,77 @@ class WestPassageMapTest(unittest.TestCase):
         self.assertGreater(len(cols), 0)
         self.assertGreaterEqual(cols.min()*self.resolution, tunnel['x']-tunnel['width']/2-1.e-6)
         self.assertLessEqual((cols.max()+1)*self.resolution, tunnel['x']+tunnel['width']/2+1.e-6)
+
+    def test_all_measured_centers_clear_the_complete_folded_body(self):
+        model = load_config(Path(__file__).parents[2]/'description/config/desktop_robot.yaml')
+        _, geometry = navigation_overrides(model, self.config)
+        margin = self.config['navigation']['clearance']
+        hx, hy = geometry['length']/2+margin, geometry['width']/2+margin
+        for name, tunnel in self.config['navigation']['hole']['tunnels'].items():
+            with self.subTest(passage=name):
+                c, s = abs(math.cos(tunnel['yaw'])), abs(math.sin(tunnel['yaw']))
+                ex, ey = hx*c+hy*s, hx*s+hy*c
+                left = math.floor((tunnel['x']-ex)/self.resolution)
+                right = math.floor((tunnel['x']+ex)/self.resolution)
+                bottom = math.floor((tunnel['y']-ey)/self.resolution)
+                top = math.floor((tunnel['y']+ey)/self.resolution)
+                footprint = self.terrain[bottom:top+1, left:right+1]
+                self.assertEqual(int(np.count_nonzero(footprint == 1)), 0,
+                                 'Obstacle labels intrude into the measured folded-body corridor')
+
+    def test_actual_door_post_cells_stay_occupied(self):
+        for name, tunnel in self.config['navigation']['hole']['tunnels'].items():
+            normal = np.array([-math.sin(tunnel['yaw']), math.cos(tunnel['yaw'])])
+            center = np.array([tunnel['x'], tunnel['y']])
+            for side in (-1, 1):
+                with self.subTest(passage=name, side=side):
+                    point = center+side*(tunnel['width']/2+.012)*normal
+                    row, col = np.floor(point/self.resolution).astype(int)[::-1]
+                    self.assertEqual(self.terrain[row, col], 1)
+                    self.assertEqual(self.direction[row, col], 0)
+
+    def test_south_outer_approach_clears_reported_body_poses(self):
+        # These poses were rejected before the fold point in the 2026-11-17
+        # run. Posed collision STL confirms continuous platform support and
+        # no obstacle above it within the complete upright body footprint.
+        model = load_config(Path(__file__).parents[2]/'description/config/desktop_robot.yaml')
+        _, geometry = navigation_overrides(model, self.config)
+        margin = self.config['navigation']['clearance']
+        hx, hy = geometry['length']/2+margin, geometry['width']/2+margin
+        for x, y in ((12.43, 1.05), (12.40, 1.06), (12.38, 1.05)):
+            with self.subTest(x=x, y=y):
+                left = math.floor((x-hx)/self.resolution)
+                right = math.floor((x+hx)/self.resolution)
+                bottom = math.floor((y-hy)/self.resolution)
+                top = math.floor((y+hy)/self.resolution)
+                footprint = self.terrain[bottom:top+1, left:right+1]
+                self.assertEqual(int(np.count_nonzero(footprint == 1)), 0,
+                                 'False obstacles block the physical south outer approach')
+
+    def test_inner_passages_share_stations_with_independent_control_lines(self):
+        model = load_config(Path(__file__).parents[2]/'description/config/desktop_robot.yaml')
+        params, _ = navigation_overrides(model, self.config)
+        names = ['south_inner_low_passage', 'north_inner_low_passage']
+        enabled = [name for name in params['omni.tunnel_names']
+                   if params.get('omni.tunnels.'+name+'.ramp.enabled')]
+        self.assertEqual(enabled, names)
+        self.assertGreater(params['path_planner.ramp_passage.transform_time_estimate'], 0.)
+        for name, desired_y in zip(names, (2.025, 13.975)):
+            prefix = 'omni.tunnels.'+name+'.'
+            self.assertEqual(params[prefix+'ramp.entry'], params['omni.tunnels.'+names[0]+'.ramp.entry'])
+            self.assertEqual(params[prefix+'ramp.exit'], params['omni.tunnels.'+names[0]+'.ramp.exit'])
+            self.assertAlmostEqual(params[prefix+'y']
+                                   + math.cos(params[prefix+'yaw'])*params[prefix+'ramp.control_offset'],
+                                   desired_y, places=6)
+            self.assertEqual(params[prefix+'ramp.lateral_tolerance'], .004)
+
+    def test_north_inner_ramp_boundary_matches_its_south_counterpart(self):
+        start, stop = 288, 297
+        north_boundary = self.terrain[273, start:stop]
+        south_boundary = self.terrain[319-273, 560-stop:560-start][::-1]
+        np.testing.assert_array_equal(north_boundary, south_boundary)
+        np.testing.assert_array_equal(north_boundary, [2, 2, 2, 2, 2, 2, 0, 0, 0])
+        self.assertTrue(np.all(self.terrain[272, start:stop] == 1))
 
 
 if __name__ == '__main__':

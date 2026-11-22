@@ -20,21 +20,24 @@ CommandMux::CommandMux(rclcpp::Node::SharedPtr node): node_(node) {
   heading_enabled_pub_=node_->create_publisher<std_msgs::msg::Bool>("/sim/heading_enabled",10);
   manual_sub_=node_->create_subscription<geometry_msgs::msg::TwistStamped>("/sim/manual_cmd_vel",10,
     [this](const geometry_msgs::msg::TwistStamped::SharedPtr message){
-      select("manual");manual_=*message;have_manual_=true;
+      select("manual","manual_motion");manual_=*message;have_manual_=true;
     });
   navigation_sub_=node_->create_subscription<geometry_msgs::msg::TwistStamped>("/nav_executor_omni/cmd_vel",10,
     [this](const geometry_msgs::msg::TwistStamped::SharedPtr message){navigation_=*message;have_navigation_=true;});
   mode_sub_=node_->create_subscription<std_msgs::msg::String>("/sim/control_mode",10,
     [this](const std_msgs::msg::String::SharedPtr message){
-      select(message->data=="auto"?"auto":"manual");
+      if(message->data=="auto") {
+        if(navigation_ready())select("auto","automatic_request");
+        else select("manual","automatic_request_rejected_not_ready");
+      } else select("manual","manual_request");
     });
   ready_sub_=node_->create_subscription<std_msgs::msg::Bool>("/sim/navigation_ready",10,
     [this](const std_msgs::msg::Bool::SharedPtr message){
-      if (mode_=="auto" && ready_ && !message->data) select("manual");
+      if (mode_=="auto" && ready_ && !message->data) select("manual","health_not_ready");
       ready_=message->data;have_ready_=true;ready_stamp_=node_->now();
     });
   manual_shape_sub_=node_->create_subscription<interfaces::msg::RoboCmd>("/sim/manual_chassis_cmd",10,
-    [this](const interfaces::msg::RoboCmd::SharedPtr message){select("manual");shape_pub_->publish(*message);});
+    [this](const interfaces::msg::RoboCmd::SharedPtr message){select("manual","manual_shape");shape_pub_->publish(*message);});
   navigation_shape_sub_=node_->create_subscription<interfaces::msg::RoboCmd>("/nav_executor_omni/chassis_cmd",10,
     [this](const interfaces::msg::RoboCmd::SharedPtr message){
       if (mode_=="auto" && navigation_ready()) shape_pub_->publish(*message);
@@ -60,7 +63,8 @@ bool CommandMux::navigation_ready() const {
   const double age=(node_->now()-ready_stamp_).seconds();
   return have_ready_ && ready_ && age>=-.01 && age<=readiness_timeout_;
 }
-void CommandMux::select(const std::string & mode) {
+void CommandMux::select(const std::string & mode, const std::string & reason) {
+  mode_reason_=reason;
   if (mode_==mode) return;
   mode_=mode;have_manual_=false;have_navigation_=false;
   geometry_msgs::msg::TwistStamped stop;stop.header.stamp=node_->now();stop.header.frame_id=frame_;
@@ -69,9 +73,9 @@ void CommandMux::select(const std::string & mode) {
 }
 void CommandMux::update() {
   const auto now=node_->now();
-  if (now<last_time_) {select("manual");have_manual_=false;have_navigation_=false;have_ready_=false;}
+  if (now<last_time_) {select("manual","clock_reset");have_manual_=false;have_navigation_=false;have_ready_=false;}
   last_time_=now;
-  if (mode_=="auto" && have_ready_ && ready_ && !navigation_ready()) select("manual");
+  if (mode_=="auto" && have_ready_ && ready_ && !navigation_ready()) select("manual","health_status_stale");
   geometry_msgs::msg::TwistStamped output;output.header.stamp=now;output.header.frame_id=frame_;
   const bool automatic=mode_=="auto";
   std_msgs::msg::Bool heading_enabled;heading_enabled.data=automatic && navigation_ready();
@@ -84,7 +88,7 @@ void CommandMux::update() {
   output.twist.angular.z=std::clamp(output.twist.angular.z,-max_angular_,max_angular_);
   velocity_pub_->publish(output);
   std_msgs::msg::String status;
-  status.data="{\"mode\":\""+mode_+"\",\"navigation_ready\":"+(navigation_ready()?"true":"false")+
+  status.data="{\"mode\":\""+mode_+"\",\"mode_reason\":\""+mode_reason_+"\",\"navigation_ready\":"+(navigation_ready()?"true":"false")+
     ",\"command_valid\":"+(valid?"true":"false")+",\"reason\":\""+
     (automatic && !navigation_ready()?"navigation_not_ready":valid?"command":"command_timeout_or_idle")+"\"}";
   status_pub_->publish(status);

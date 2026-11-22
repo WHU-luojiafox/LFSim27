@@ -11,6 +11,10 @@ SLOPE_KEYS = {'enabled', 'enter_angle', 'exit_angle', 'max_angle', 'filter_time'
               'enter_time', 'exit_time', 'imu_timeout', 'support_timeout', 'gravity_gain', 'force_rate',
               'slip_speed', 'slip_ratio', 'slip_time', 'clear_time', 'integral_gain', 'integral_limit'}
 
+# Rendering layers reserved for visuals absent from the lidar scene.
+LIDAR_HOUSING_VISIBILITY = 1 << 0
+SIM_SUPPORT_PLANE_VISIBILITY = 1 << 1  # Matches rmuc_2027_world.sdf.
+
 
 def slope_assist_settings(config, drive):
     settings = drive.get('slope_assist', {'enabled': False})
@@ -166,6 +170,7 @@ def add_lidar(model, name, link_name, frame, settings):
     # Generate real scene returns in the same local frame exported through TF.
     link = model.find(f"link[@name='{link_name}']")
     if link is None: raise ValueError('Missing lidar physical link: '+link_name)
+    excluded_visibility = SIM_SUPPORT_PLANE_VISIBILITY
     if settings.get('ignore_housing', False):
         # A solid exported housing has no transmissive optical window. Reserve
         # bit 0 for this housing; ordinary cameras still see it, lidar does not.
@@ -173,15 +178,15 @@ def add_lidar(model, name, link_name, frame, settings):
         for visual in link.findall('visual'):
             flags = visual.find('visibility_flags')
             if flags is None: flags = element(visual, 'visibility_flags')
-            flags.text = '1'
+            flags.text = str(LIDAR_HOUSING_VISIBILITY)
+        excluded_visibility |= LIDAR_HOUSING_VISIBILITY
     sensor = element(link,'sensor',name='lidar',type='gpu_lidar')
     element(sensor,'pose','0 0 0 0 0 0')
     element(sensor,'ignition_frame_id',frame)
     element(sensor,'topic',f'/model/{name}/lidar'); element(sensor,'update_rate',settings['rate'])
     element(sensor,'always_on','true'); element(sensor,'visualize','false')
     lidar=element(sensor,'lidar'); scan=element(lidar,'scan')
-    if settings.get('ignore_housing', False):
-        element(lidar, 'visibility_mask', 0xfffffffe)
+    element(lidar, 'visibility_mask', 0xffffffff & ~excluded_visibility)
     for tag,samples in [('horizontal',settings['samples']), ('vertical',settings['vertical_samples'])]:
         axis=element(scan,tag)
         for k,v in dict(samples=samples,resolution=1,min_angle=settings[tag+'_min_angle'],

@@ -69,6 +69,8 @@ def setup(context):
     for name,path in [('semantic_map',semantic),('prior_cloud',prior)]:
         if path and not Path(path).is_file(): raise ValueError(name+' is not a readable file: '+path)
     nav, geometry = navigation_overrides(model,config)
+    nav['execution.require_status'] = True
+    nav['execution.status_timeout_s'] = .5
     if demo_enabled and (not hole['enabled'] or not semantic):
         raise ValueError('The hole demo requires enabled hole traversal and a semantic map')
     if demo_enabled:
@@ -104,12 +106,14 @@ def setup(context):
         actions.append(Node(package='odom_localizer',executable='odom_localizer_node',output='screen',parameters=[
             str(Path(share('odom_localizer'))/'config/params.yaml'),{
                 'use_sim_time':True,'general.enable_debug':False,'general.publish_rate_hz':20.,
-                'frames.odom':'slam_odom','map.cloud_filename':prior,'map.downsample_resolution':.10,
+                'frames.odom':'slam_odom','map.cloud_filename':prior,'map.downsample_resolution':float(lio.get('registration_map_voxel', .10)),
                 'startup.robot_color_wait_timeout_s':.1,'startup.bootstrap_duration_s':3.,
                 **{'startup.initial_transform.'+color:initial for color in ('blue','red','default')},
                 'source.max_age_s':config['health']['source_timeout'],
                 'source.min_points_raw':200,'source.min_points_downsampled':100,
-                'source.downsample_resolution':.10,
+                'source.downsample_resolution':float(lio.get('registration_source_voxel', .10)),
+                'source.fallback_downsample_resolutions':list(map(float,lio.get('registration_fallback_voxels', [.075,.05]))),
+                'registration.recovery_successes':int(lio.get('registration_recovery_successes',3)),
                 'source.prefer_recent':bool(lio.get('prefer_recent_registration', True)),
                 'source.registered_window_frames':int(lio.get('registration_window_frames', 1)),
                 'registration.period_s':float(lio.get('registration_period', .3)),
@@ -123,8 +127,12 @@ def setup(context):
                 'registration.prior.rotation_std':float(lio.get('registration_prior_rotation_std', .03)),
                 'update.max_translation_step':float(lio.get('registration_max_translation_step', .10)),
                 'update.max_rotation_step':float(lio.get('registration_max_rotation_step', .05)),
-                'registration.quality.min_information_eigenvalue':100.,
-                'registration.quality.max_information_condition_number':1.e8}]))
+                'registration.quality.reference_frame':model['base_frame'],
+                'registration.quality.characteristic_length_m':float(lio.get('registration_information_length',1.)),
+                'registration.quality.min_information_per_inlier':float(lio.get('registration_min_information_per_inlier',.10)),
+                'registration.quality.min_horizontal_std_m':float(lio.get('registration_min_horizontal_std',.10)),
+                'registration.quality.min_information_eigenvalue':float(lio.get('registration_min_local_information',100.)),
+                'registration.quality.max_information_condition_number':float(lio.get('registration_max_information_condition',1.e8))}]))
     if mapping:
         actions.append(Node(package='simulator', executable='mapping_session', output='screen', parameters=[{
             'use_sim_time':True, 'session_directory':str(session),
@@ -153,6 +161,18 @@ def setup(context):
         'global_map.robot_color_wait_timeout':.5,
         'local_map.cloud_sub_topic':'/small_glim/registered_cloud' if localization=='lio' else '/sim/points',
         'local_map.body_frame':model['base_frame'],
+        'local_map.accumulation_frame':'slam_odom' if localization=='lio' else 'map',
+        'local_map.shape_filter.enable':bool(perception.get('shape_filter',True)),
+        'local_map.shape_filter.half_length':geometry['length']/2.,
+        'local_map.shape_filter.half_width':geometry['width']/2.,
+        'local_map.shape_filter.z_min':geometry['z_min'],
+        'local_map.shape_filter.z_max':geometry['z_max'],
+        'local_map.shape_filter.folded_z_max':geometry['folded_z_max'],
+        'local_map.shape_filter.margin':clearance,
+        'local_map.shape_filter.feedback_timeout':float(config['health']['feedback_timeout']),
+        'local_map.shape_filter.folded_joint_positions':[
+            float(model['calibration']['fold_down'][role])*float(model['roles'][role]['feedback_sign'])
+            for role in ('big_yaw','fold','yaw','pitch')],
         'local_map.max_cloud_age':float(perception['max_cloud_age']),
         # LIO scans were already filtered against every moving collision link.
         # A second enclosing circle would erase the narrow passage side walls.

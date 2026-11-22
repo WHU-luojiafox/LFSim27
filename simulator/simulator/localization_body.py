@@ -29,6 +29,7 @@ class LocalizationBody(Node):
         self.subscription = self.create_subscription(Odometry, '/small_glim/odometry', self.receive, 10)
         self.pending = deque(maxlen=30); self.last_stamp = None; self.previous = None
         self.reason = 'waiting_for_lio'; self.timer = self.create_timer(.01, self.process)
+        self.last_processing_age = None
         self.status_timer = self.create_timer(.2, self.publish_status)
 
     def receive(self, message):
@@ -80,6 +81,7 @@ class LocalizationBody(Node):
                 tf = TransformStamped(); tf.header = output.header; tf.child_frame_id = self.body
                 fill_pose(transform, tf.transform.translation, tf.transform.rotation)
                 self.broadcaster.sendTransform(tf); self.publisher.publish(output)
+                self.last_processing_age = age
                 self.previous = transform; self.last_stamp = stamp; self.reason = 'ready'
             except (ValueError, RuntimeError, TransformException) as error:
                 self.reason = 'invalid_lio_pose'
@@ -90,7 +92,7 @@ class LocalizationBody(Node):
         ready = not self.discontinuity and age is not None and -.01 <= age <= self.max_age and self.reason == 'ready'
         self.status.publish(String(data=json.dumps({'ready': ready, 'reason': self.reason if self.discontinuity or ready or age is None else 'lio_stale',
             'stamp_s': None if self.last_stamp is None else self.last_stamp.nanoseconds/1e9,
-            'age_s': age, 'odom_frame': self.odom, 'body_frame': self.body})))
+            'age_s': age, 'processing_input_age_s': self.last_processing_age, 'pending_odometry': len(self.pending), 'odom_frame': self.odom, 'body_frame': self.body})))
 
 
 def continuous_pose(previous, current, dt, linear_limit, angular_limit):

@@ -37,6 +37,16 @@ def hole_settings(integration):
     tunnels = hole.setdefault('tunnels', {})
     if not isinstance(tunnels, dict):
         raise ValueError('navigation.hole.tunnels must be a mapping keyed by passage name')
+    ramp = hole.get('ramp_passage')
+    if ramp is not None:
+        if not isinstance(ramp, dict) or set(ramp) != {'entry', 'exit', 'lateral_tolerance'}:
+            raise ValueError('navigation.hole.ramp_passage requires stations and lateral_tolerance')
+        if not all(type(value) in (int, float) and math.isfinite(value) for value in ramp.values()):
+            raise ValueError('Ramp passage offsets must be finite')
+        if not ramp['entry'] < 0 < ramp['exit']:
+            raise ValueError('Ramp passage stations must straddle its tunnel center')
+        if ramp['lateral_tolerance'] <= 0.:
+            raise ValueError('Ramp passage lateral_tolerance must be positive')
     from description.model import identifier
     for name, tunnel in tunnels.items():
         identifier(name)
@@ -48,6 +58,10 @@ def hole_settings(integration):
                 raise ValueError('Invalid passage '+name+'.'+key)
             if key in ('length', 'width', 'height') and value <= 0.:
                 raise ValueError('Passage '+name+'.'+key+' must be positive')
+        if 'ramp_control_offset' in tunnel:
+            offset = tunnel['ramp_control_offset']
+            if ramp is None or type(offset) not in (int, float) or not math.isfinite(offset):
+                raise ValueError('Passage '+name+' requires a finite offset and a ramp_passage template')
     return hole
 
 
@@ -67,7 +81,8 @@ def model_geometry(model):
             'radius': float(np.hypot(length/2, width/2)),
             'height': poses['restored']['height_m'],
             'folded_height': poses['folded']['height_m'],
-            'z_min': float(lo[2]), 'z_max': float(hi[2])}
+            'z_min': float(lo[2]), 'z_max': float(hi[2]),
+            'folded_z_max': float(poses['folded']['bounds_m'][1][2])}
 
 
 def navigation_overrides(model, integration):
@@ -156,9 +171,21 @@ def navigation_overrides(model, integration):
                 raise ValueError('Passage '+name+' does not clear the folded robot width')
             params.update({'omni.tunnels.'+name+'.'+key: float(value) for key, value in tunnel.items()
                            if key in ('x', 'y', 'yaw', 'length', 'width', 'height')})
+            if 'ramp_control_offset' in tunnel:
+                prefix = 'omni.tunnels.'+name+'.ramp.'
+                params[prefix+'enabled'] = True
+                params[prefix+'control_offset'] = float(tunnel['ramp_control_offset'])
+                params.update({prefix+key: float(value) for key, value in hole['ramp_passage'].items()})
     if not integration['navigation']['enable_slopes']:
         for direction in ('up', 'down'):
             params['terrain_traversal.directional_labels.slope.'+direction] = ['disabled']
+    if hole['enabled'] and any('ramp_control_offset' in tunnel for tunnel in hole['tunnels'].values()):
+        calibration = model['calibration']
+        joint_travel = max(abs(angle-calibration['fold_up'][role])
+                           for role, angle in calibration['fold_down'].items())
+        params['path_planner.ramp_passage.transform_time_estimate'] = (
+            joint_travel/float(model['simulation']['transform_joint_speed'])
+            + float(model['simulation']['transform_settle_time']))
     return params, geometry
 
 

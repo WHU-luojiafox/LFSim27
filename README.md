@@ -91,6 +91,8 @@ GPU 雷达仍需要可用图形上下文；无显示服务器时使用 `xvfb-run
 `./start_sim.sh --integrated` 同时打开键盘控制。实际场地语义地图仍暂缓，默认自动行驶
 受健康检查阻止，手动控制可用。参数和接口见 [导航软件接入说明](docs/NAVIGATION_INTEGRATION.md)。
 
+导航、定位、感知和仿真的后续改动及验证结果统一记录在 [持续修改日志](docs/POST_ROLLBACK_CHANGELOG.md)。
+
 ## 控制与反馈
 
 | 话题 | 类型 | 含义 |
