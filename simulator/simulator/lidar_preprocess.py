@@ -175,7 +175,7 @@ class LidarForSlam(Node):
 def main():
     rclpy.init()
     node = LidarForSlam()
-    try:
+    try:   
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
