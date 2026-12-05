@@ -35,12 +35,13 @@ public:
   ~IgnChassisActuator() {}
 
   void set(const geometry_msgs::msg::Twist & data) override;
-  void enable(bool enable) {enable_ = enable;}
+  void enable(bool enable);
 
 private:
   rclcpp::Node::SharedPtr node_;
   std::shared_ptr<ignition::transport::Node> gz_node_;
   std::unique_ptr<ignition::transport::Node::Publisher> gz_chassis_cmd_pub_;
+  std::unique_ptr<ignition::transport::Node::Publisher> enable_pub_;
   bool enable_{false};
 };
 

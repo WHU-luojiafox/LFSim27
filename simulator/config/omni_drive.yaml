@@ -1,0 +1,27 @@
+# Gazebo equivalent planar traction controller, separate from robot geometry.
+command_timeout: 0.5       # simulation seconds
+odom_frequency: 50.0
+max_linear_speed: 2.0     # hypot(vx, vy), m/s
+max_yaw_rate: 3.0         # rad/s
+linear_gain: 120.0        # N / (m/s)
+angular_gain: 60.0        # Nm / (rad/s)
+max_force: 150.0          # horizontal force norm, N
+max_torque: 50.0          # Nm
+slope_assist:
+  enabled: true          # automatically disabled for profiles without a lidar IMU
+  enter_angle: 0.0872664626 # 5 degrees of chassis tilt, after mounting correction
+  exit_angle: 0.0523598776  # 3 degrees; hysteresis prevents repeated switching
+  max_angle: 0.488692191   # 28 degrees; larger tilt blocks propulsion
+  filter_time: 0.15       # seconds, gravity-vector low-pass filter
+  enter_time: 0.20        # simulation seconds
+  exit_time: 0.40
+  imu_timeout: 0.15
+  support_timeout: 0.10   # propulsion stops immediately; sustained support loss also disarms auto
+  gravity_gain: 1.0       # fraction of m*g along the chassis plane
+  integral_gain: 120.0    # N/m, bounded velocity-error integration for low-speed ramp entry
+  integral_limit: 80.0    # N; total force remains capped by max_force
+  force_rate: 300.0       # N/s; existing max_force still limits total force
+  slip_speed: 0.12        # m/s, measured wheel/body disagreement
+  slip_ratio: 0.75        # reject commands with less than 25 percent forward progress
+  slip_time: 1.5          # sustained disagreement before a latched protection stop
+  clear_time: 0.5         # stationary zero command required to clear the latch

@@ -1,0 +1,96 @@
+{
+  "stl_min": [
+    0.14910008013248444,
+    0.06378698348999023,
+    0.019413471221923828
+  ],
+  "stl_max": [
+    28.149093627929688,
+    16.066919326782227,
+    3.8182430267333984
+  ],
+  "pcd_min": [
+    0.0008907318115234375,
+    1.4781951904296875e-05,
+    0.0
+  ],
+  "pcd_max": [
+    28.000883102416992,
+    16.003145217895508,
+    3.7986819744110107
+  ],
+  "mesh_vertices_after_deduplication": 175830,
+  "triangles": 378666,
+  "pcd_points": 1000000,
+  "mesh_to_pcd_transform": [
+    [
+      0.9999999999997652,
+      3.735641686559959e-07,
+      -5.74354595048349e-07,
+      -0.1481729220531265
+    ],
+    [
+      -3.7356430761515236e-07,
+      0.9999999999999011,
+      -2.419395736191971e-07,
+      -0.0637326526634063
+    ],
+    [
+      5.743545046683365e-07,
+      2.419397881775169e-07,
+      0.9999999999998058,
+      -0.01944888649815917
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "icp_fitness": 0.86581,
+  "icp_rmse_m": 0.01641763998060582,
+  "point_to_mesh_distance_before_m": [
+    0.019413471221923828,
+    0.12887729257345198,
+    0.7746389484405358
+  ],
+  "point_to_mesh_distance_after_m": [
+    2.822982696670806e-05,
+    0.0007719532120972838,
+    0.7854425448179159
+  ],
+  "selected_spawn_xy": [
+    1.875,
+    1.875
+  ],
+  "spawn_surface_height_m": 0.1396493911743164,
+  "spawn_patch_height_span_m": 0.026182174682617188,
+  "surface_coverage_under_5cm": 0.96115,
+  "unmatched_point_z_quantiles": [
+    0.17205528914928436,
+    1.0025204420089722,
+    2.849487543106079
+  ],
+  "applied_mesh_pose_xyz_rpy": [
+    -0.148173,
+    -0.063733,
+    -0.019449,
+    0,
+    0,
+    0
+  ],
+  "alignment_status": "Estimated rigid alignment; tiny estimated rotations omitted to preserve the original z-up axes. Some PCD surfaces have no STL counterpart.",
+  "files": {
+    "simulator/resource/models/rmuc_2027/meshes/rmuc_2027.stl": {
+      "source": "/home/luojiafox/Desktop/rmuc_2027.stl",
+      "sha256": "f002f5eef870caa721ee2d600eddebff8278487bc564b62d38388bba7331cb67",
+      "bytes": 18933384
+    },
+    "simulator/resource/maps/RMUC2027_V1.0.0.pcd": {
+      "source": "/home/luojiafox/Desktop/RMUC2027_V1.0.0.pcd",
+      "sha256": "3d738c081b66c2a9aca02b551125bd6d2d84efc8053164662c3ead8e725eaa17",
+      "bytes": 24000221
+    }
+  }
+}

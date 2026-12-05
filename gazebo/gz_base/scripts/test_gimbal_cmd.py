@@ -1,90 +1,31 @@
-#!/usr/bin/python3
-import sys
-if sys.platform == 'win32':
-    import msvcrt
-else:
-    import termios
-    import tty
-
+#!/usr/bin/env python3
+"""Publish native sentry test commands for 5 seconds; run only in simulation."""
+import argparse
+import time
 import rclpy
-from robot_interfaces.msg import GimbalCmd
-
-msg = """
-This node takes keypresses from the keyboard and publishes them
-as GimbalCmd messages.
----------------------------
-contorl around:
-        w    
-   a    s    d
-change  interval : '[' to decrease,  ']' to increase
----------------------------
-CTRL-C to quit
-"""
-
-def getKey(settings):
-    if sys.platform == 'win32':
-        # getwch() returns a string on Windows
-        key = msvcrt.getwch()
-    else:
-        tty.setraw(sys.stdin.fileno())
-        # sys.stdin.read() returns a string on Linux
-        key = sys.stdin.read(1)
-        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, settings)
-    return key
-
-def saveTerminalSettings():
-    if sys.platform == 'win32':
-        return None
-    return termios.tcgetattr(sys.stdin)
-
-
-def restoreTerminalSettings(old_settings):
-    if sys.platform == 'win32':
-        return
-    termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
-
-
-def getGimbalContolMsg(pitch,yaw):
-    control_info = GimbalCmd()
-    control_info.position.yaw=yaw
-    control_info.position.pitch=pitch
-    return control_info
-
-def clip(value,min_value,max_value):
-    if(value<min_value):
-        return min_value
-    if(value>max_value):
-        return max_value
-    return value
+from geometry_msgs.msg import TwistStamped
+from interfaces.msg import ShootCmd
 
 def main():
-    settings = saveTerminalSettings()
-    rclpy.init()
-    node = rclpy.create_node('control_gimbal_test')
-    pub = node.create_publisher(GimbalCmd, 'gimbal_cmd', 10)
-    print(msg)
-    pitch=yaw=0.0
-    da=0.05
-    while True:
-        key=getKey(settings)
-        if key == 'w':
-            pitch=pitch-da
-        elif key == 's':
-            pitch=pitch+da
-        elif key == 'a':
-            yaw=yaw+da
-        elif key == 'd':
-            yaw=yaw-da
-        elif key == '[':
-            da=da-0.01
-        elif key == ']':
-            da=da+0.01
-        elif key == '\x03':
-            break
-        da=clip(da,0.01,0.2)
-        info=getGimbalContolMsg(pitch,yaw)
-        pub.publish(info)
-
-if __name__ == '__main__':
-    main()
-
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--x',type=float,default=0.)
+    parser.add_argument('--y',type=float,default=0.)
+    parser.add_argument('--yaw',type=float,default=0.)
+    parser.add_argument('--pitch',type=float,default=0.)
+    parser.add_argument('--shoot-mode',type=int,choices=[0,1,2],default=0)
+    args=parser.parse_args();rclpy.init()
+    node=rclpy.create_node('test_gimbal_cmd',parameter_overrides=[rclpy.parameter.Parameter('use_sim_time',value=True)])
+    chassis=False
+    pub=node.create_publisher(TwistStamped if chassis else ShootCmd,
+        '/nav_executor_omni/cmd_vel' if chassis else '/autoaim_controller/shoot_cmd',10)
+    end=time.monotonic()+5
+    try:
+        while time.monotonic()<end:
+            rclpy.spin_once(node,timeout_sec=.02)
+            if chassis:
+                msg=TwistStamped();msg.header.stamp=node.get_clock().now().to_msg();msg.header.frame_id='chassis_link'
+                msg.twist.linear.x=args.x;msg.twist.linear.y=args.y;msg.twist.angular.z=args.yaw
+            else:msg=ShootCmd(yaw=args.yaw,pitch=args.pitch,shoot_mode=args.shoot_mode)
+            pub.publish(msg)
+    finally:node.destroy_node();rclpy.shutdown()
+if __name__=='__main__':main()

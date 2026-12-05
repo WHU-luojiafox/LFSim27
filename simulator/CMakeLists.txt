@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.22)
+project(simulator)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0")
+  if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM OR CMAKE_POLICY_VERSION_MINIMUM VERSION_LESS "3.10")
+    set(CMAKE_POLICY_VERSION_MINIMUM "3.10")
+  endif()
+endif()
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+ament_python_install_package(${PROJECT_NAME})
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY resource DESTINATION share/${PROJECT_NAME})
+ament_environment_hooks("${CMAKE_CURRENT_SOURCE_DIR}/hooks/gazebo.dsv.in")
+install(PROGRAMS scripts/referee_system scripts/lidar_for_slam scripts/localization_body
+        scripts/integration_supervisor scripts/mapping_session scripts/mapping_control
+        scripts/hole_traversal_demo DESTINATION lib/${PROJECT_NAME})
+ament_package()

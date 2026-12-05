@@ -1,30 +1,18 @@
 /**:
   ros__parameters:
-    world_name: "default"
+    enable_shooter: false # Module retained; placeholder model has no projectile barrel.
     chassis_controller:
-      follow_yaw: true
-      follow_yaw_pid:
-        p: 5.0
-        i: 0.0
-        d: 1.0
-        imin: -1.0
-        imax: 1.0
-        cmdmin: -1000.0
-        cmdmax: 1000.0
+      command_timeout: 0.5
+      frame: chassis_link
+      command_topic: /nav_executor_omni/cmd_vel
+    terrain_controller:
+      joint_tolerance: 0.04
+      feedback_timeout: 0.3
+      transform_timeout: 5.0
     gimbal_controller:
-      pitch_pid:
-        p: 10.0
-        i: 0.1
-        d: 1.0
-        imin: -1.0
-        imax: 1.0
-        cmdmin: -1000.0
-        cmdmax: 1000.0
-      yaw_pid:
-        p: 10.0
-        i: 0.0
-        d: 1.0
-        imin: -0.2
-        imax: 0.2
-        cmdmin: -1000.0
-        cmdmax: 1000.0
+      command_timeout: 0.5
+      max_roll_for_aim: 0.15 # Hold small yaw/pitch velocity at zero while folding.
+      pitch_pid: {p: 6.0, i: 0.0, d: 0.0, imin: -1.0, imax: 1.0, cmdmin: -2.0, cmdmax: 2.0}
+      yaw_pid: {p: 6.0, i: 0.0, d: 0.0, imin: -1.0, imax: 1.0, cmdmin: -2.0, cmdmax: 2.0}
+    shooter_controller: {projectile_velocity: 18.0, frequency: 10.0, command_timeout: 0.3}
+    feedback: {supercap_energy: 1000, buffercap_energy: 60, power_limit: 100}

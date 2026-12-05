@@ -41,7 +41,7 @@ void declare_pid_parameter(
   node->declare_parameter(name + ".i", pid_param.i);
   node->declare_parameter(name + ".d", pid_param.d);
   node->declare_parameter(name + ".imin", pid_param.imin);
-  node->declare_parameter(name + ".imax", pid_param.imin);
+  node->declare_parameter(name + ".imax", pid_param.imax);
   node->declare_parameter(name + ".cmdmin", pid_param.cmdmin);
   node->declare_parameter(name + ".cmdmax", pid_param.cmdmax);
   node->declare_parameter(name + ".offset", pid_param.offset);
@@ -55,7 +55,7 @@ void get_pid_parameter(
   node->get_parameter(name + ".i", pid_param.i);
   node->get_parameter(name + ".d", pid_param.d);
   node->get_parameter(name + ".imin", pid_param.imin);
-  node->get_parameter(name + ".imax", pid_param.imin);
+  node->get_parameter(name + ".imax", pid_param.imax);
   node->get_parameter(name + ".cmdmin", pid_param.cmdmin);
   node->get_parameter(name + ".cmdmax", pid_param.cmdmax);
   node->get_parameter(name + ".offset", pid_param.offset);

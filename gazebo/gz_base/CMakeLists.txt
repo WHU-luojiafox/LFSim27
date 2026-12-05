@@ -10,9 +10,9 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0")
   endif()
 endif()
 
-# Default to C++14
+# Default to C++17
 if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 14)
+  set(CMAKE_CXX_STANDARD 17)
 endif()
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -26,10 +26,8 @@ find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
-find_package(example_interfaces REQUIRED)
-find_package(robot_interfaces REQUIRED)
+find_package(interfaces REQUIRED)
 find_package(tf2_ros REQUIRED)
-find_package(ros_gz_bridge REQUIRED)
 
 # ignition package
 # Fortress
@@ -56,10 +54,14 @@ add_library(${PROJECT_NAME} SHARED
   src/gz_module/gz_light_bar_cmd.cpp
   src/pid.cpp
   src/chassis_controller.cpp
+  src/command_mux.cpp
   src/gimbal_controller.cpp
   src/shooter_controller.cpp
   src/odometry_publisher.cpp
-  src/rmua19_robot_base_node.cpp
+  src/sentry_robot_base_node.cpp
+  src/terrain_controller.cpp
+  src/imported_pose_controller.cpp
+  src/gz_module/gz_joint_actuator.cpp
 )
 
 set(dependencies
@@ -69,8 +71,7 @@ set(dependencies
   geometry_msgs
   sensor_msgs
   nav_msgs
-  example_interfaces
-  robot_interfaces
+  interfaces
   tf2_ros
 )
 
@@ -82,11 +83,11 @@ target_link_libraries(${PROJECT_NAME}
 )
 
 # nodes
-add_executable(rmua19_robot_base src/rmua19_robot_base_main.cpp)
-target_link_libraries(rmua19_robot_base ${PROJECT_NAME})
+add_executable(sentry_robot_base src/sentry_robot_base_main.cpp)
+target_link_libraries(sentry_robot_base ${PROJECT_NAME})
 
 # register component nodes
-rclcpp_components_register_nodes(${PROJECT_NAME} "gz_base::Rmua19RobotBaseNode")
+rclcpp_components_register_nodes(${PROJECT_NAME} "gz_base::SentryRobotBaseNode")
 
 # Install include directories
 install(DIRECTORY include/
@@ -104,12 +105,13 @@ install(TARGETS ${PROJECT_NAME}
 
 # Install executables
 install(TARGETS
-      rmua19_robot_base
+      sentry_robot_base
   DESTINATION lib/${PROJECT_NAME}
 )
 
 # Install executable scripts
 install(PROGRAMS
+        scripts/teleop_imported.py
         scripts/test_chassis_cmd.py
         scripts/test_gimbal_cmd.py
         scripts/test_gimbal_cmd2.py
@@ -118,6 +120,10 @@ install(PROGRAMS
 
 # test
 if(BUILD_TESTING)
+  enable_testing()
+  add_executable(test_stopped_pose_window test/test_stopped_pose_window.cpp)
+  target_include_directories(test_stopped_pose_window PRIVATE include)
+  add_test(NAME stopped_pose_window COMMAND test_stopped_pose_window)
   find_package(ament_lint_auto REQUIRED)
   ament_lint_auto_find_test_dependencies()
 endif()

@@ -1,0 +1,3 @@
+prepend-non-duplicate;IGN_GAZEBO_RESOURCE_PATH;share/simulator/resource/models
+prepend-non-duplicate;SDF_PATH;share/simulator/resource/models
+prepend-non-duplicate;IGN_FILE_PATH;share/simulator/resource/models

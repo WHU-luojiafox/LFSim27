@@ -1,53 +1,27 @@
 // Copyright 2021 RoboMaster-OSS
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
+// SPDX-License-Identifier: Apache-2.0
 #include "gz_base/shooter_controller.hpp"
-
-#include <memory>
-#include <string>
-
-namespace gz_base
-{
-
-ShooterController::ShooterController(
-  rclcpp::Node::SharedPtr node,
-  Actuator<robot_interfaces::msg::ShootCmd>::SharedPtr shoot_actuator,
-  const std::string & controller_name)
-: node_(node), shoot_actuator_(shoot_actuator)
-{
-  (void)controller_name;
-  // create ros pub and sub
-  using namespace std::placeholders;
-  std::string rmoss_shoot_cmd_topic = "robot_base/shoot_cmd";
-  std::string ros_shoot_cmd_topic = "cmd_shoot";
-  rmoss_shoot_cmd_sub_ = node_->create_subscription<robot_interfaces::msg::ShootCmd>(
-    rmoss_shoot_cmd_topic, 10, std::bind(&ShooterController::rmoss_shoot_cb, this, _1));
-  ros_shoot_cmd_sub_ = node_->create_subscription<example_interfaces::msg::UInt8>(
-    ros_shoot_cmd_topic, 10, std::bind(&ShooterController::ros_shoot_cb, this, _1));
+#include <cmath>
+namespace gz_base {
+ShooterController::ShooterController(rclcpp::Node::SharedPtr node,
+  Actuator<ShootRequest>::SharedPtr actuator, std::function<bool()> permitted)
+: node_(node),actuator_(actuator),permitted_(permitted) {
+  speed_=node_->declare_parameter("shooter_controller.projectile_velocity",18.);
+  rate_=node_->declare_parameter("shooter_controller.frequency",10.);
+  timeout_=node_->declare_parameter("shooter_controller.command_timeout",.3);
+  for(double v:{speed_,rate_,timeout_})if(!std::isfinite(v)||v<=0)throw std::invalid_argument("Invalid shooter limits");
+  sub_=node_->create_subscription<interfaces::msg::ShootCmd>("/autoaim_controller/shoot_cmd",10,
+    [this](interfaces::msg::ShootCmd::ConstSharedPtr msg){
+      const uint8_t next=msg->shoot_mode<=2?msg->shoot_mode:0;
+      single_pending_=next==1 && (single_pending_ || mode_!=1);
+      mode_=next;command_time_=node_->now();
+    });
+  timer_=node_->create_wall_timer(std::chrono::milliseconds(10),[this]{
+    const auto now=node_->now();const double age=(now-command_time_).seconds();
+    if(age<0 || age>timeout_ || !permitted_()){mode_=0;single_pending_=false;return;}
+    if(single_pending_ || (mode_==2 && (now-shot_time_).seconds()>=1./rate_)) {
+      actuator_->set(ShootRequest{1,speed_});shot_time_=now;single_pending_=false;
+    }
+  });
 }
-
-void ShooterController::rmoss_shoot_cb(const robot_interfaces::msg::ShootCmd::SharedPtr msg)
-{
-  shoot_actuator_->set(*msg);
 }
-
-void ShooterController::ros_shoot_cb(const example_interfaces::msg::UInt8::SharedPtr msg)
-{
-  robot_interfaces::msg::ShootCmd cmd;
-  cmd.projectile_velocity = 18.0;
-  cmd.projectile_num = msg->data;
-  shoot_actuator_->set(cmd);
-}
-
-}  // namespace gz_base

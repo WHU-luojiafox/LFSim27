@@ -19,13 +19,13 @@
 #include <string>
 
 #include "ignition/transport/Node.hh"
-#include "robot_interfaces/msg/shoot_cmd.hpp"
+#include "gz_base/actuator_data.hpp"
 #include "hardware_interface.hpp"
 
 namespace gz_base
 {
 
-class IgnShootActuator : public Actuator<robot_interfaces::msg::ShootCmd>
+class IgnShootActuator : public Actuator<ShootRequest>
 {
 public:
   IgnShootActuator(
@@ -35,7 +35,7 @@ public:
     const std::string & shooter_name);
   ~IgnShootActuator() {}
 
-  void set(const robot_interfaces::msg::ShootCmd & data) override;
+  void set(const ShootRequest & data) override;
   void enable(bool enable) {enable_ = enable;}
   void update_remain_num(int num) {remain_num_ = num;}
 

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<package format="3">
+<name>simulator</name><version>0.1.0</version>
+<description>LFSim27 sentry simulation simulator</description>
+<maintainer email="206858817@qq.com">luojiafox</maintainer><license>Apache-2.0</license>
+<buildtool_depend>ament_cmake</buildtool_depend><buildtool_depend>ament_cmake_python</buildtool_depend>
+<exec_depend>description</exec_depend>
+<exec_depend>gz_base</exec_depend>
+<exec_depend>gz_plugins</exec_depend>
+<exec_depend>ros_gz_sim</exec_depend>
+<exec_depend>ros_gz_bridge</exec_depend>
+<exec_depend>robot_state_publisher</exec_depend>
+<exec_depend>python3-yaml</exec_depend>
+<exec_depend>launch_ros</exec_depend>
+<exec_depend>python3-msgpack</exec_depend>
+<exec_depend>map_server</exec_depend>
+<exec_depend>nav_executor_omni</exec_depend>
+<exec_depend>rclpy</exec_depend>
+<exec_depend>sensor_msgs</exec_depend>
+<exec_depend>python3-numpy</exec_depend>
+<exec_depend>small_glim</exec_depend>
+<exec_depend>odom_localizer</exec_depend>
+<exec_depend>nav_msgs</exec_depend>
+<exec_depend>geometry_msgs</exec_depend>
+<exec_depend>std_msgs</exec_depend>
+<exec_depend>std_srvs</exec_depend>
+<exec_depend>rosbag_recorder</exec_depend>
+<exec_depend>rviz2</exec_depend>
+<exec_depend>tf2_ros_py</exec_depend>
+<exec_depend>interfaces</exec_depend>
+<export><build_type>ament_cmake</build_type></export>
+</package>

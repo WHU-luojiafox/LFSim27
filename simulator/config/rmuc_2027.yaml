@@ -1,0 +1,12 @@
+# RMUC 2027 scene. Spawn on a low, gently sloping patch of the imported STL.
+# Coordinates are in the original PCD/map frame, in metres and radians.
+world: rmuc_2027
+robots:
+  rmuc_2027:
+    - name: lfsentry_omni
+      color: blue
+      model_config: package://description/config/desktop_robot.yaml
+      x_pose: 1.875
+      y_pose: 1.875
+      z_pose: 0.29
+      yaw: 0.0

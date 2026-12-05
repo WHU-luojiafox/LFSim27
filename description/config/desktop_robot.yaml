@@ -1,0 +1,265 @@
+# Canonical imported four-axis robot profile. Unknown calibration remains null.
+# Pose targets are raw URDF radians; inertias come from the current CAD export.
+# Wheel cylinders and per-link convex hulls follow the physical joint transforms.
+type: urdf_four_axis
+name: lfsentry_omni
+urdf: package://description/urdf/robot.urdf
+urdf_sha256: 5732ba6490545c0c359685255bcea20908882f4b644ff1086377e01aa87ad465
+base_link: base_link
+base_frame: chassis_link
+wheels:
+- joint: omni_wheel1
+  x: -0.20716976859587666
+  y: -0.20716950848152527
+  rolling_angle: 2.356194493583051
+  radius: 0.06505082920193672
+  name: wheel1
+- joint: omni_wheel2
+  x: -0.20716976109532168
+  y: 0.2071700158289431
+  rolling_angle: 0.785398163505555
+  radius: 0.06504859030246735
+  name: wheel2
+- joint: omni_wheel3
+  x: 0.20716975760306858
+  y: 0.2071700176114596
+  rolling_angle: -0.7853981635965449
+  radius: 0.06505082920193672
+  name: wheel3
+- joint: omni_wheel4
+  x: 0.2071697662235677
+  y: -0.20716951151239302
+  rolling_angle: -2.356194487102159
+  radius: 0.06504859030246735
+  name: wheel4
+roles:
+  big_yaw:
+    joint: gimbal_big_yaw
+    feedback_sign: 1.0
+  yaw:
+    joint: gimbal_small_yaw
+    feedback_sign: -1.0
+  fold:
+    joint: gimbal_pitch_link
+    feedback_sign: -1.0
+  pitch:
+    joint: gimbal_link
+    feedback_sign: -1.0
+frame_aliases:
+  big_yaw: big_yaw_link
+  yaw: small_yaw_link
+  fold: roll_link
+  pitch: pitch_link
+# Generic rendering scan for simulation preview, not a calibrated device model.
+# Scan origin and axes coincide with the CAD radar link and its TF alias.
+sensors:
+  lidar:
+    enabled: true
+    link: Link_17
+    frame: lidar_link
+    rate: 10.0
+    samples: 360
+    vertical_samples: 16
+    horizontal_min_angle: -3.141592653589793
+    horizontal_max_angle: 3.141592653589793
+    vertical_min_angle: -0.35
+    vertical_max_angle: 0.35
+    min_range: 0.1
+    max_range: 12.0
+    range_resolution: 0.01
+    # CAD housing is opaque and has no modeled optical window.
+    ignore_housing: true
+  # Ideal simulation IMU, co-located and co-oriented with the lidar scan origin.
+  # This does not specify the unknown real gimbal IMU mounting/calibration.
+  lidar_imu:
+    enabled: true
+    link: Link_17
+    frame: lidar_imu_link
+    rate: 1000.0 # Match the 1 ms physics step; avoid undersampling contact impulses.
+calibration:
+  fold_down:
+    big_yaw: 0.0
+    yaw: 0.0
+    fold: 2.1
+    pitch: -1.414
+  fold_up:
+    big_yaw: 0.0
+    yaw: 0.0
+    fold: 0.0
+    pitch: 0.0
+  joint_safe_limits:
+    yaw: null
+    fold: null
+    pitch: null
+    big_yaw: null
+  joint_zero_offsets:
+    yaw: null
+    fold: null
+    pitch: null
+    big_yaw: null
+  wheel_max_angular_speed: null
+  lidar:
+    parent: Link_10
+    xyz:
+    - 0.05575972
+    - -0.16711026
+    - 0.07746245
+    rpy:
+    - 0.0
+    - 0.26180306
+    - -1.57079633
+  gimbal_imu:
+    parent: null
+    xyz: null
+    rpy: null
+simulation:
+  manual_velocity_topic: /sim/manual_cmd_vel
+  max_linear_speed: 0.3
+  max_yaw_rate: 0.5
+  max_wheel_speed: 8.0
+  hold_position_gain: 120.0
+  hold_derivative_gain: 8.0
+  hold_effort: 10.0
+  hold_tolerance: 0.04
+  feedback_timeout: 0.3
+  feedback_future_tolerance: 0.01
+  transform_joint_speed: 0.5
+  transform_timeout: 10.0
+  transform_settle_time: 0.2
+  transform_joint_velocity_tolerance: 0.08
+  transform_stop_linear_speed: 0.02
+  transform_stop_yaw_rate: 0.03
+wheel_friction:
+  rolling: 0.8
+  lateral: 0.02
+collisions:
+  base_link:
+    pose:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: mesh
+    uri: package://description/meshes/robot_collision/base_link_hull.stl
+  Link_1:
+    pose:
+    - 0.0
+    - 3.725290298461914e-09
+    - -0.02384999254718423
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: cylinder
+    radius: 0.06505082920193672
+    length: 0.07600001525133848
+  Link_2:
+    pose:
+    - 0.0
+    - 3.725290298461914e-09
+    - -0.011850008741021156
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: cylinder
+    radius: 0.06504859030246735
+    length: 0.07600001618266106
+  Link_3:
+    pose:
+    - 0.0
+    - 3.725290298461914e-09
+    - -0.0298500070348382
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: cylinder
+    radius: 0.06505082920193672
+    length: 0.0760000180453062
+  Link_4:
+    pose:
+    - -7.450580596923828e-09
+    - -3.725290298461914e-09
+    - -0.02384999208152294
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: cylinder
+    radius: 0.06504859030246735
+    length: 0.07600001618266106
+  Link_10:
+    pose:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: mesh
+    uri: package://description/meshes/robot_collision/Link_10_hull.stl
+  Link_14:
+    pose:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: mesh
+    uri: package://description/meshes/robot_collision/Link_14_hull.stl
+  Link_15:
+    pose:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: mesh
+    uri: package://description/meshes/robot_collision/Link_15_hull.stl
+  Link_16:
+    pose:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: mesh
+    uri: package://description/meshes/robot_collision/Link_16_hull.stl
+  Link_17:
+    pose:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    shape: mesh
+    uri: package://description/meshes/robot_collision/Link_17_hull.stl
+color:
+- 0.15
+- 0.35
+- 0.65
+- 1.0
+mesh_sha256:
+  package://description/meshes/robot/Link_1.stl: 45867fa49c12421c7cfdb28e7999e15936202a1cfe20a7f7138121b5b1f9b008
+  package://description/meshes/robot/Link_10.stl: fccfc4cee6d5b43fc203f9dd0708b7aa9276a4a87558e5885422389a11d1880c
+  package://description/meshes/robot/Link_14.stl: 5ca31abeb730c590458b0c763dcf582f9fefe9b2dce01538840b9eee3c765c05
+  package://description/meshes/robot/Link_15.stl: 54f79a27dba932752c95b54c4d490308b18cb37afe3e1b49f5c7d6f1c0c02ef8
+  package://description/meshes/robot/Link_16.stl: ff5c739acbbd1777eb4da111378a0690294302be1a0a63337dd21fdf1539ef71
+  package://description/meshes/robot/Link_17.stl: 3c1ccb77715dd549fa0a52e476d12925439a83c8d2d6e5ab3d37b9f81a4087e3
+  package://description/meshes/robot/Link_2.stl: 0ea334f83983ef396ddecdc88ff876af12c6009086ea2975579ba289ab2cef9e
+  package://description/meshes/robot/Link_3.stl: fd68823bef8e8ac0e4b92f87c5ca534f9a4e3936e0618a4553c65b8462039319
+  package://description/meshes/robot/Link_4.stl: 5bf19baa98794166e059486700bffe5543c0791bfeb094ee3aeb89d0526307ac
+  package://description/meshes/robot/base_link.stl: f7ad95be484d0f602ef419df4251e3b6290fc0b3970bb88ecfed1f61d01319c0
+link_frame_aliases:
+  lidar_link: Link_17
+  lidar_imu_link: Link_17
+collision_mesh_sha256:
+  package://description/meshes/robot_collision/base_link_hull.stl: c91ae72ffe6c6d27d11dc3f3a59b351332528b31ddbffc700ccb6edb894f2071
+  package://description/meshes/robot_collision/Link_10_hull.stl: 99627e2b00aa126edfecdf3eb4d072f8be263e8d8d75bade62525d16e52cba91
+  package://description/meshes/robot_collision/Link_14_hull.stl: 93395cbdb7d74818cc3bc0e8799c76211d09563eac4bc96cca2408f129c9e016
+  package://description/meshes/robot_collision/Link_15_hull.stl: 68bd7fa2bfe22b47fc7e4f2dd5ccb2f0dbeadc08c0bac0137ce6fd72e41f80d2
+  package://description/meshes/robot_collision/Link_16_hull.stl: 8d36aac52866a76d569076a279543d00e6b113071979cef10cceda0e7c139f74
+  package://description/meshes/robot_collision/Link_17_hull.stl: 35f26bae64b9dfa17dfe2aa261d8c5aa22edc1db200b8be631dce30110abddd0

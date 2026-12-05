@@ -20,12 +20,12 @@
 
 #include "ignition/transport/Node.hh"
 #include "hardware_interface.hpp"
-#include "robot_interfaces/msg/gimbal.hpp"
+#include "gz_base/actuator_data.hpp"
 
 namespace gz_base
 {
 
-class IgnGimbalActuator : public Actuator<robot_interfaces::msg::Gimbal>
+class IgnGimbalActuator : public Actuator<GimbalVelocity>
 {
 public:
   IgnGimbalActuator(
@@ -34,7 +34,7 @@ public:
     const std::string & gz_pitch_topic,
     const std::string & gz_yaw_topic);
 
-  void set(const robot_interfaces::msg::Gimbal & data) override;
+  void set(const GimbalVelocity & data) override;
   void enable(bool enable) {enable_ = enable;}
 
 private:

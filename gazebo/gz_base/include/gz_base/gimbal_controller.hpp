@@ -1,83 +1,28 @@
 // Copyright 2021 RoboMaster-OSS
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
-#ifndef GZ_BASE__GIMBAL_CONTROLLER_HPP_
-#define GZ_BASE__GIMBAL_CONTROLLER_HPP_
-
-#include <memory>
-#include <string>
-
-#include "rclcpp/rclcpp.hpp"
-#include "robot_interfaces/msg/gimbal_cmd.hpp"
-#include "sensor_msgs/msg/joint_state.hpp"
-#include "robot_interfaces/msg/gimbal.hpp"
-#include "pid.hpp"
-#include "hardware_interface.hpp"
-
-namespace gz_base
-{
-
-class GimbalController
-{
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+#include "gz_base/hardware_interface.hpp"
+#include "gz_base/actuator_data.hpp"
+#include "gz_base/pid.hpp"
+#include <interfaces/msg/joint_state.hpp>
+#include <interfaces/msg/shoot_cmd.hpp>
+namespace gz_base {
+class GimbalController {
 public:
-  GimbalController(
-    rclcpp::Node::SharedPtr node,
-    Actuator<robot_interfaces::msg::Gimbal>::SharedPtr gimbal_vel_actuator,
-    Sensor<robot_interfaces::msg::Gimbal>::SharedPtr gimbal_pos_sensor,
-    const std::string & controller_name = "gimbal_controller");
-  ~GimbalController() {}
-
-public:
-  void set_yaw_pid(struct PidParam pid_param);
-  void set_pitch_pid(struct PidParam pid_param);
-  // set gimbal's motor limit (TODO)
-  // void set_yaw_motor_limit(double min, double max) {}
-  // void set_pitch_motor_limit(double min, double max) {}
+  GimbalController(rclcpp::Node::SharedPtr node, Actuator<GimbalVelocity>::SharedPtr actuator,
+    Sensor<interfaces::msg::JointState>::SharedPtr imu,
+    Sensor<interfaces::msg::JointState>::SharedPtr encoder);
   void reset();
-
 private:
-  void gimbal_cb(const robot_interfaces::msg::GimbalCmd::SharedPtr msg);
-  void gimbal_joint_cb(const sensor_msgs::msg::JointState::SharedPtr msg);
   void update();
-  void gimbal_state_timer_cb();
-
-private:
   rclcpp::Node::SharedPtr node_;
-  // ros pub and sub
-  rclcpp::Subscription<robot_interfaces::msg::GimbalCmd>::SharedPtr rmoss_gimbal_cmd_sub_;
-  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr ros_gimbal_cmd_sub_;
-  rclcpp::Publisher<robot_interfaces::msg::Gimbal>::SharedPtr rmoss_gimbal_state_pub_;
-  rclcpp::TimerBase::SharedPtr controller_timer_;
-  rclcpp::TimerBase::SharedPtr gimbal_state_timer_;
-  // control interface
-  Actuator<robot_interfaces::msg::Gimbal>::SharedPtr gimbal_vel_actuator_;
-  Sensor<robot_interfaces::msg::Gimbal>::SharedPtr gimbal_pos_sensor_;
-  // target data
-  double target_pitch_{0};
-  double target_yaw_{0};
-  double cur_pitch_{0};
-  double cur_yaw_{0};
-  // pid and pid parameter
-  PidParam picth_pid_param_;
-  PidParam yaw_pid_param_;
-  ignition::math::PID picth_pid_;
-  ignition::math::PID yaw_pid_;
-  std::chrono::nanoseconds pid_period_;
-  // flag
-  bool update_pid_flag_{true};
+  Actuator<GimbalVelocity>::SharedPtr actuator_;
+  ignition::math::PID pitch_pid_, yaw_pid_;
+  interfaces::msg::JointState position_, joints_;
+  double target_pitch_{0}, target_yaw_{0}, timeout_, roll_limit_;
+  bool commanded_{false}, sensed_{false}, encoded_{false};
+  rclcpp::Time command_stamp_{0,0,RCL_ROS_TIME}, sensor_stamp_{0,0,RCL_ROS_TIME}, encoder_stamp_{0,0,RCL_ROS_TIME}, last_{0,0,RCL_ROS_TIME};
+  rclcpp::Subscription<interfaces::msg::ShootCmd>::SharedPtr sub_;
+  rclcpp::TimerBase::SharedPtr timer_;
 };
-
-}  // namespace gz_base
-
-#endif  // GZ_BASE__GIMBAL_CONTROLLER_HPP_
+}
